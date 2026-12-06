@@ -13,9 +13,6 @@
   const routePill = document.getElementById("routePill");
   const useCacheToggle = document.getElementById("useCacheToggle");
   const clearCacheBtn = document.getElementById("clearCacheBtn");
-  const themeToggleBtn = document.getElementById("themeToggleBtn");
-  const themeIcon = document.getElementById("themeIcon");
-  const themeLabel = document.getElementById("themeLabel");
   const wakeBanner = document.getElementById("wakeBanner");
   const chatScroll = document.getElementById("chatScroll");
   const welcomeView = document.getElementById("welcomeView");
@@ -30,7 +27,6 @@
   const stopIcon = document.getElementById("stopIcon");
 
   const STORAGE_THREADS = "c3_llm_threads_v2";
-  const STORAGE_THEME = "c3_llm_theme_v1";
 
   let threads = loadThreads();
   let activeThreadId = null;
@@ -690,22 +686,9 @@
     }
   });
 
-  function applyTheme(theme) {
-    document.documentElement.setAttribute("data-theme", theme);
-    themeIcon.textContent = theme === "dark" ? "☀" : "☾";
-    themeLabel.textContent = theme === "dark" ? "Light mode" : "Dark mode";
-    localStorage.setItem(STORAGE_THEME, theme);
-  }
-
-  themeToggleBtn.addEventListener("click", () => {
-    const current = document.documentElement.getAttribute("data-theme") || "dark";
-    applyTheme(current === "dark" ? "light" : "dark");
-  });
-
   if (window.innerWidth <= 760) {
     appShell.classList.add("sidebar-collapsed");
   }
-  applyTheme(localStorage.getItem(STORAGE_THEME) || "dark");
   setMode("chat");
   renderThreadList();
   renderMessages();

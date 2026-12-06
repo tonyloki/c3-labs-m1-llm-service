@@ -1,29 +1,4 @@
 :root {
-  --bg-main: #141923;
-  --bg-sidebar: rgba(17, 23, 34, 0.88);
-  --bg-surface: rgba(27, 36, 51, 0.76);
-  --bg-surface-solid: #1b2433;
-  --bg-surface-hover: rgba(38, 50, 71, 0.88);
-  --bg-user: rgba(42, 56, 82, 0.88);
-  --bg-code: #101520;
-  --border-subtle: rgba(255, 255, 255, 0.09);
-  --border-strong: rgba(255, 255, 255, 0.17);
-  --text-primary: #f1f5f9;
-  --text-secondary: #a5b4cb;
-  --text-muted: #70819b;
-  --accent: #6366f1;
-  --accent-soft: rgba(99, 102, 241, 0.16);
-  --accent-extract: #22d3ee;
-  --accent-extract-soft: rgba(34, 211, 238, 0.14);
-  --green: #34d399;
-  --amber: #fbbf24;
-  --red: #f87171;
-  --glass-blur: blur(14px);
-  --shadow-composer: 0 12px 36px rgba(8, 12, 20, 0.42);
-  --shadow-card: 0 4px 18px rgba(8, 12, 20, 0.24);
-}
-
-[data-theme="light"] {
   --bg-main: #f5f7fb;
   --bg-sidebar: rgba(238, 242, 249, 0.92);
   --bg-surface: rgba(255, 255, 255, 0.88);
@@ -43,6 +18,7 @@
   --green: #059669;
   --amber: #d97706;
   --red: #dc2626;
+  --glass-blur: blur(14px);
   --shadow-composer: 0 8px 28px rgba(15, 23, 42, 0.08);
   --shadow-card: 0 2px 12px rgba(15, 23, 42, 0.05);
 }
