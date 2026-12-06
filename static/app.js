@@ -2,17 +2,17 @@
   const API_BASE = (window.APP_CONFIG && window.APP_CONFIG.API_BASE_URL) || "";
 
   const appShell = document.getElementById("appShell");
+  const sidebarBackdrop = document.getElementById("sidebarBackdrop");
   const collapseSidebarBtn = document.getElementById("collapseSidebarBtn");
   const openSidebarBtn = document.getElementById("openSidebarBtn");
   const newChatBtn = document.getElementById("newChatBtn");
+  const navChatBtn = document.getElementById("navChatBtn");
+  const navExtractBtn = document.getElementById("navExtractBtn");
   const threadList = document.getElementById("threadList");
   const providerSelect = document.getElementById("providerSelect");
   const routePill = document.getElementById("routePill");
   const useCacheToggle = document.getElementById("useCacheToggle");
-  const refreshStatusBtn = document.getElementById("refreshStatusBtn");
   const clearCacheBtn = document.getElementById("clearCacheBtn");
-  const providerPills = document.getElementById("providerPills");
-  const cacheStatsText = document.getElementById("cacheStatsText");
   const themeToggleBtn = document.getElementById("themeToggleBtn");
   const themeIcon = document.getElementById("themeIcon");
   const themeLabel = document.getElementById("themeLabel");
@@ -170,6 +170,12 @@
     return htmlParts.join("");
   }
 
+  function closeSidebarOnMobile() {
+    if (window.innerWidth <= 760) {
+      appShell.classList.add("sidebar-collapsed");
+    }
+  }
+
   function renderThreadList() {
     threadList.innerHTML = "";
     const visibleThreads = threads.filter((t) => t.messages.length > 0);
@@ -214,6 +220,7 @@
         activeThreadId = thread.id;
         renderThreadList();
         renderMessages();
+        closeSidebarOnMobile();
       });
       threadList.appendChild(btn);
     });
@@ -233,7 +240,7 @@
     if (msg.cached) {
       const cached = document.createElement("span");
       cached.className = "meta-badge cached";
-      cached.textContent = "⚡ Cached · 0 quota";
+      cached.textContent = "Cached · 0 quota";
       meta.appendChild(cached);
     } else if (typeof msg.latency_s === "number") {
       const lat = document.createElement("span");
@@ -249,7 +256,7 @@
       meta.appendChild(fb);
     }
 
-    if (!msg.streaming && msg.content) {
+    if (!msg.streaming && !msg.loading && msg.content) {
       const copyBtn = document.createElement("button");
       copyBtn.type = "button";
       copyBtn.className = "copy-btn";
@@ -278,6 +285,9 @@
     const card = document.createElement("div");
     card.className = "extract-card";
     card.innerHTML = `
+      <div class="extract-card-header">
+        <span>Structured Extraction Result</span>
+      </div>
       <div class="extract-grid">
         <div class="extract-field">
           <div class="extract-label">Name</div>
@@ -295,7 +305,7 @@
       <div class="code-block" style="margin:0;">
         <div class="code-header">
           <span>json</span>
-          <button type="button" class="copy-btn code-copy-btn">Copy</button>
+          <button type="button" class="copy-btn code-copy-btn">Copy JSON</button>
         </div>
         <pre><code>${escapeHtml(jsonPretty)}</code></pre>
       </div>
@@ -338,8 +348,19 @@
           err.className = "error-box";
           err.textContent = msg.error;
           body.appendChild(err);
+        } else if (msg.kind === "extract" && msg.loading) {
+          const loader = document.createElement("div");
+          loader.className = "extract-loading";
+          loader.innerHTML = `<span class="spinner" aria-hidden="true"></span><span>Extracting structured fields...</span>`;
+          body.appendChild(loader);
         } else if (msg.kind === "extract" && msg.extracted) {
           body.appendChild(renderExtractContent(msg));
+        } else if (msg.streaming && !msg.content) {
+          const typing = document.createElement("div");
+          typing.className = "typing-indicator";
+          typing.setAttribute("aria-label", "Generating response");
+          typing.innerHTML = `<span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span>`;
+          body.appendChild(typing);
         } else {
           const prose = document.createElement("div");
           prose.className = "assistant-prose";
@@ -352,7 +373,7 @@
           body.appendChild(prose);
         }
 
-        if (!msg.error && (msg.provider || msg.cached)) {
+        if (!msg.error && !msg.loading && (msg.provider || msg.cached)) {
           body.appendChild(buildMetaBar(msg));
         }
 
@@ -367,10 +388,11 @@
       btn.addEventListener("click", () => {
         const codeEl = btn.closest(".code-block")?.querySelector("code");
         if (codeEl) {
+          const originalLabel = btn.textContent || "Copy";
           navigator.clipboard?.writeText(codeEl.textContent || "");
           btn.textContent = "Copied";
           setTimeout(() => {
-            btn.textContent = "Copy";
+            btn.textContent = originalLabel;
           }, 1400);
         }
       });
@@ -383,12 +405,14 @@
     currentMode = mode;
     modeChatBtn.classList.toggle("active", mode === "chat");
     modeExtractBtn.classList.toggle("active", mode === "extract");
+    navChatBtn?.classList.toggle("active", mode === "chat");
+    navExtractBtn?.classList.toggle("active", mode === "extract");
     if (mode === "chat") {
       promptInput.placeholder = "Message C3 LLM...";
-      modeHint.textContent = "Streams word-by-word";
+      modeHint.textContent = "Enter to send · Shift+Enter for new line";
     } else {
-      promptInput.placeholder = 'Paste messy text (e.g. "Rahul paid 500 rupees on 3 Dec")...';
-      modeHint.textContent = "Extracts name, amount & date";
+      promptInput.placeholder = 'Paste text to extract (e.g. "Rahul paid 500 rupees on 3 December 2026.")...';
+      modeHint.textContent = "Extracts name, amount & date JSON";
     }
   }
 
@@ -396,6 +420,7 @@
     sendIcon.classList.toggle("hidden", busy);
     stopIcon.classList.toggle("hidden", !busy);
     sendBtn.title = busy ? "Stop generating" : "Send";
+    promptInput.disabled = busy;
   }
 
   function startWakeTimer() {
@@ -411,32 +436,6 @@
       wakeTimer = null;
     }
     wakeBanner.classList.add("hidden");
-  }
-
-  async function refreshStatus() {
-    try {
-      const resp = await fetch(`${API_BASE}/api/status`);
-      if (!resp.ok) return;
-      const data = await resp.json();
-      providerPills.innerHTML = "";
-      for (const name of data.order || ["gemini", "groq", "nvidia"]) {
-        const info = data.providers?.[name] || {};
-        const item = document.createElement("span");
-        item.className = "provider-dot-item";
-        const dot = document.createElement("i");
-        dot.className = "dot";
-        if (!info.configured) dot.classList.add("unconfigured");
-        else if (info.circuit_open) dot.classList.add("tripped");
-        item.appendChild(dot);
-        item.appendChild(document.createTextNode(name));
-        item.title = info.model || name;
-        providerPills.appendChild(item);
-      }
-      const cache = data.cache || {};
-      cacheStatsText.textContent = `Cache: ${cache.entries ?? 0} saved · ${cache.hits ?? 0} hits`;
-    } catch {
-      // Ignore transient network errors
-    }
   }
 
   async function sendPrompt(rawText) {
@@ -459,6 +458,7 @@
       kind: currentMode,
       content: "",
       streaming: currentMode === "chat",
+      loading: currentMode === "extract",
       provider: null,
       model: null,
       cached: false,
@@ -499,6 +499,7 @@
           throw new Error(errBody.detail || `HTTP ${resp.status}`);
         }
         const data = await resp.json();
+        assistantMsg.loading = false;
         assistantMsg.extracted = { name: data.name, amount: data.amount, date: data.date };
         assistantMsg.content = JSON.stringify(assistantMsg.extracted, null, 2);
         assistantMsg.provider = data.provider;
@@ -571,6 +572,7 @@
     } catch (err) {
       clearWakeTimer();
       assistantMsg.streaming = false;
+      assistantMsg.loading = false;
       if (err.name === "AbortError") {
         if (!assistantMsg.content) {
           assistantMsg.content = "_Generation stopped._";
@@ -585,7 +587,7 @@
       saveThreads();
       renderThreadList();
       renderMessages();
-      refreshStatus();
+      promptInput.focus();
     }
   }
 
@@ -597,12 +599,16 @@
     appShell.classList.remove("sidebar-collapsed");
   });
 
-  // Never create an empty chat when already on an empty/new chat view
+  sidebarBackdrop?.addEventListener("click", () => {
+    appShell.classList.add("sidebar-collapsed");
+  });
+
   newChatBtn.addEventListener("click", () => {
     const active = getActiveThread();
     if (!active || active.messages.length === 0) {
       activeThreadId = null;
       renderMessages();
+      closeSidebarOnMobile();
       promptInput.focus();
       return;
     }
@@ -610,6 +616,19 @@
     activeThreadId = null;
     renderThreadList();
     renderMessages();
+    closeSidebarOnMobile();
+    promptInput.focus();
+  });
+
+  navChatBtn?.addEventListener("click", () => {
+    setMode("chat");
+    closeSidebarOnMobile();
+    promptInput.focus();
+  });
+
+  navExtractBtn?.addEventListener("click", () => {
+    setMode("extract");
+    closeSidebarOnMobile();
     promptInput.focus();
   });
 
@@ -656,11 +675,19 @@
     });
   });
 
-  refreshStatusBtn.addEventListener("click", refreshStatus);
-
-  clearCacheBtn.addEventListener("click", async () => {
-    await fetch(`${API_BASE}/api/cache/clear`, { method: "POST" });
-    refreshStatus();
+  clearCacheBtn?.addEventListener("click", async () => {
+    try {
+      const resp = await fetch(`${API_BASE}/api/cache/clear`, { method: "POST" });
+      if (resp.ok) {
+        const orig = clearCacheBtn.textContent;
+        clearCacheBtn.textContent = "Cleared";
+        setTimeout(() => {
+          clearCacheBtn.textContent = orig;
+        }, 1400);
+      }
+    } catch {
+      // Ignore transient network errors
+    }
   });
 
   function applyTheme(theme) {
@@ -675,9 +702,11 @@
     applyTheme(current === "dark" ? "light" : "dark");
   });
 
+  if (window.innerWidth <= 760) {
+    appShell.classList.add("sidebar-collapsed");
+  }
   applyTheme(localStorage.getItem(STORAGE_THEME) || "dark");
   setMode("chat");
   renderThreadList();
   renderMessages();
-  refreshStatus();
 })();
