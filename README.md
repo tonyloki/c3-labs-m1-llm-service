@@ -3,7 +3,7 @@
 [![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115%2B-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 [![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?logo=docker&logoColor=white)](https://www.docker.com/)
-[![Vercel](https://img.shields.io/badge/Vercel-Configured-000000?logo=vercel&logoColor=white)](https://vercel.com/)
+[![Render](https://img.shields.io/badge/Render-Web%20Service-46E3B7?logo=render&logoColor=black)](https://render.com/)
 [![Repository](https://img.shields.io/badge/GitHub-c3--labs--m1--llm--service-181717?logo=github)](https://github.com/tonyloki/c3-labs-m1-llm-service)
 
 A FastAPI-based LLM inference and structured extraction service with automatic multi-provider failover (**Gemini → Groq → NVIDIA**), Server-Sent Events (SSE) streaming, bounded in-memory TTL/LRU caching, a per-provider circuit breaker, and a static web UI for interactive chat and JSON extraction.
@@ -26,7 +26,7 @@ A FastAPI-based LLM inference and structured extraction service with automatic m
 - [12. Testing and Verification](#12-testing-and-verification)
 - [13. Docker Setup](#13-docker-setup)
 - [14. Render Deployment](#14-render-deployment)
-- [15. Frontend and Vercel Deployment](#15-frontend-and-vercel-deployment)
+- [15. Frontend Architecture](#15-frontend-architecture)
 - [16. Limitations and Future Improvements](#16-limitations-and-future-improvements)
 
 ---
@@ -49,7 +49,7 @@ A FastAPI-based LLM inference and structured extraction service with automatic m
 - **SSE Streaming & Cache Replay**: Streams tokens in real time via `text/event-stream` (`meta`, `token`, `done`, `error` events) and replays cached chat responses word-by-word (`8 ms` per word).
 - **Bounded TTL + LRU Cache**: Uses an `asyncio.Lock`-protected `OrderedDict` with SHA-256 request keys, automatic TTL expiration, and LRU eviction at capacity.
 - **Structured Extraction**: Enforces JSON extraction of `name`, `amount`, and `date` fields with markdown code-fence stripping and Pydantic schema validation.
-- **Web UI**: Vanilla HTML/CSS/JS interface with dark/light theme persistence, `localStorage` chat thread history (up to 30 threads), Markdown/code-block rendering, abortable streams, and cold-start wake detection.
+- **Web UI**: Vanilla HTML/CSS/JS light-theme interface with `localStorage` chat thread history (up to 30 threads), Markdown/code-block rendering, abortable streams, and cold-start wake detection.
 
 ---
 
@@ -82,7 +82,7 @@ flowchart TD
 | **Validation** | Pydantic (`>=2.7.0`) | Request/response schemas and extracted JSON validation |
 | **Configuration** | python-dotenv (`>=1.0.1`) | Loading `.env` environment variables at startup |
 | **Frontend** | HTML5, CSS3, Vanilla JS | Chat & Extract UI (`static/index.html`, `static/styles.css`, `static/app.js`) |
-| **Container / Hosting** | Docker, Render, Vercel | Containerized deployment (`Dockerfile`) and serverless/static routing (`vercel.json`) |
+| **Container / Hosting** | Docker, Render | Containerized deployment (`Dockerfile`) and Render Web Service |
 
 ---
 
@@ -95,14 +95,12 @@ c3-labs-m1-llm-service/
 ├── test_app.py          # Mocked pytest unit tests and live benchmark/sample runner (--live)
 ├── static/
 │   ├── index.html       # Web UI layout and window.APP_CONFIG bootstrap
-│   ├── styles.css       # Dark/light themes and responsive Chat/Extract styling
-│   └── app.js           # SSE client, localStorage threads, markdown renderer, status polling
+│   ├── styles.css       # Light-theme styling and responsive Chat/Extract layout
+│   └── app.js           # SSE client, localStorage threads, markdown renderer, extraction UI
 ├── requirements.txt     # Python runtime dependencies
 ├── .env.example         # Environment variable template
 ├── Dockerfile           # Python 3.11-slim container image running uvicorn
 ├── .dockerignore        # Files excluded from Docker build context
-├── vercel.json          # Vercel build and route configuration
-├── .vercelignore        # Files excluded from Vercel deployment
 └── README.md            # Project documentation
 ```
 
@@ -157,7 +155,7 @@ Variables are loaded from `.env` via `python-dotenv` in `main.py` and read in `m
 | `GEMINI_MODEL` | No | `gemini-3.5-flash-lite` | Override default Gemini model ID |
 | `GROQ_MODEL` | No | `openai/gpt-oss-20b` | Override default Groq model ID |
 | `NVIDIA_MODEL` | No | `nvidia/nemotron-3.5-bolt-e4b` | Override default NVIDIA model ID |
-| `ALLOWED_ORIGINS` | No | `*` | Comma-separated CORS allowed origins (e.g., `https://your-app.vercel.app`) |
+| `ALLOWED_ORIGINS` | No | `*` | Comma-separated CORS allowed origins for external clients |
 | `CACHE_TTL_SECONDS` | No | `3600` | Cache entry time-to-live in seconds (minimum clamped to `1`) |
 | `CACHE_MAX_ITEMS` | No | `500` | Maximum cached entries before LRU eviction (minimum clamped to `1`) |
 | `PROVIDER_TIMEOUT_SECONDS` | No | `20` | HTTPX request timeout in seconds (connect timeout is fixed at `10.0s`) |
@@ -523,33 +521,32 @@ docker run --rm -p 8000:8000 --env-file .env c3-labs-m1-llm-service
 
 ## 14. Render Deployment
 
-To deploy the backend (and bundled static UI) on Render as a Web Service:
+The entire application—both the FastAPI backend and the `static/` frontend UI—is deployed together as a single **Render Web Service**.
 
 1. Connect the repository to a new **Web Service** in Render (or deploy via Docker).
-2. Configure the Python runtime settings:
+2. Configure the **Python** runtime settings:
+   - **Runtime**: Python
    - **Build Command**: `pip install -r requirements.txt`
    - **Start Command**: `uvicorn main:app --host 0.0.0.0 --port $PORT`
-3. Add environment variables in the Render dashboard:
-   - `GEMINI_API_KEY`, `GROQ_API_KEY`, `NVIDIA_API_KEY`
-   - `ALLOWED_ORIGINS` (set to your frontend origin, e.g. `https://your-app.vercel.app`, when hosting the frontend separately)
-   - Optional overrides: `GEMINI_MODEL`, `GROQ_MODEL`, `NVIDIA_MODEL`, `CACHE_TTL_SECONDS`, `CACHE_MAX_ITEMS`, `PROVIDER_TIMEOUT_SECONDS`, `CIRCUIT_BREAKER_COOLDOWN_SECONDS`
-4. **Cold-start UX**: `static/app.js` displays the `#wakeBanner` (`"Waking up the server, please wait..."`) if a request takes longer than `3500 ms` to begin responding, which is designed for free-tier Render cold starts.
+3. Configure API keys and optional settings in **Render Environment Variables**:
+   - Required provider keys: `GEMINI_API_KEY`, `GROQ_API_KEY`, `NVIDIA_API_KEY`
+   - Optional overrides: `GEMINI_MODEL`, `GROQ_MODEL`, `NVIDIA_MODEL`, `ALLOWED_ORIGINS`, `CACHE_TTL_SECONDS`, `CACHE_MAX_ITEMS`, `PROVIDER_TIMEOUT_SECONDS`, `CIRCUIT_BREAKER_COOLDOWN_SECONDS`
+4. **Cold-start UX**: `static/app.js` displays the `#wakeBanner` (`"Waking up the server, please wait..."`) if a request takes longer than `2200 ms` to begin responding, which handles free-tier Render cold starts.
 
 ---
 
-## 15. Frontend and Vercel Deployment
+## 15. Frontend Architecture
 
-The project includes a complete frontend in `static/` and a Vercel configuration in `vercel.json`:
+The frontend is bundled in `static/` and served directly alongside the FastAPI application from the same Render Web Service:
 
-- **Frontend (`static/`)**:
-  - Supports **Chat** (streaming SSE with Markdown/code-block copy buttons) and **Extract** (3-field card + formatted JSON) modes.
-  - Persists up to 30 chat threads (`c3_llm_threads_v2`) and theme preference (`c3_llm_theme_v1`) in `localStorage`.
-  - Allows selecting `auto` or pinning a specific provider, toggling `use_cache`, aborting active streams, refreshing `/api/status`, and clearing the cache via `/api/cache/clear`.
-  - Reads `window.APP_CONFIG.API_BASE_URL` (defaults to `""` for same-origin requests). To point a static Vercel frontend at an external Render backend, set `window.APP_CONFIG = { API_BASE_URL: "https://your-render-service.onrender.com" }` in `static/index.html` and configure `ALLOWED_ORIGINS` on the backend.
-- **Vercel (`vercel.json`)**:
-  - Builds `static/**` with `@vercel/static` and `main.py` with `@vercel/python`.
-  - Routes `/static/(.*)` to `/static/$1`, `/` to `/static/index.html`, and all other paths (`/(.*)`) to `main.py`.
-  - `.vercelignore` excludes `.env`, `.env.local`, `.git`, `__pycache__`, `.pytest_cache`, `test_app.py`, `Dockerfile`, and `.dockerignore`.
+- **FastAPI Static Serving (`main.py`)**:
+  - Mounts `static/` at `/static` via `StaticFiles`.
+  - Serves `static/index.html` at `GET /` via `FileResponse` (falling back to a JSON status object if `static/index.html` is absent).
+- **Frontend Capabilities (`static/index.html`, `static/styles.css`, `static/app.js`)**:
+  - Supports **Chat** (`POST /chat` with SSE streaming and Markdown/code-block copy buttons) and **Extract** (`POST /extract` with a 3-field result panel and Copy JSON button) modes.
+  - Persists up to 30 conversation threads (`c3_llm_threads_v2`) in `localStorage`.
+  - Allows selecting `auto` or pinning a specific provider (`gemini`, `groq`, `nvidia`), toggling `use_cache`, aborting active streams, and clearing the server cache via `POST /api/cache/clear`.
+  - Reads `window.APP_CONFIG.API_BASE_URL` (defaulting to `""` for same-origin requests served by FastAPI).
 
 ---
 
