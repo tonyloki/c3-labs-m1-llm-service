@@ -177,8 +177,8 @@ body {
 /* Quick Navigation */
 .quick-nav {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
 }
 
 .quick-nav-btn {
@@ -575,6 +575,10 @@ body {
   color: var(--accent-extract);
 }
 
+.prompt-section-badge.doc {
+  color: var(--green);
+}
+
 .prompt-section-hint {
   font-size: 11.5px;
   color: var(--text-muted);
@@ -627,6 +631,14 @@ body {
 
 .starter-tag.extract {
   color: var(--accent-extract);
+}
+
+.starter-tag.doc {
+  color: var(--green);
+}
+
+.starter-card.doc:hover {
+  border-color: rgba(5, 150, 105, 0.35);
 }
 
 .starter-text {
@@ -880,6 +892,73 @@ body {
   font-size: 14.5px;
   font-weight: 600;
   word-break: break-word;
+}
+
+/* Document Q&A Citations */
+.doc-answer-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.doc-rewritten {
+  font-size: 12px;
+  color: var(--text-muted);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  padding: 6px 10px;
+}
+
+.citations-box {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.citations-title {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--green);
+}
+
+.citation-item {
+  background: var(--bg-main);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 12.5px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.citation-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.citation-page {
+  font-size: 11px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(5, 150, 105, 0.12);
+  color: var(--green);
+}
+
+.citation-quote {
+  color: var(--text-secondary);
+  line-height: 1.45;
+  font-size: 12px;
 }
 
 .msg-meta {

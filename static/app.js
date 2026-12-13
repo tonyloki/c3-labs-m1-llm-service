@@ -7,6 +7,7 @@
   const openSidebarBtn = document.getElementById("openSidebarBtn");
   const newChatBtn = document.getElementById("newChatBtn");
   const navChatBtn = document.getElementById("navChatBtn");
+  const navDocBtn = document.getElementById("navDocBtn");
   const navExtractBtn = document.getElementById("navExtractBtn");
   const threadList = document.getElementById("threadList");
   const providerSelect = document.getElementById("providerSelect");
@@ -20,6 +21,7 @@
   const composerForm = document.getElementById("composerForm");
   const promptInput = document.getElementById("promptInput");
   const modeChatBtn = document.getElementById("modeChatBtn");
+  const modeDocBtn = document.getElementById("modeDocBtn");
   const modeExtractBtn = document.getElementById("modeExtractBtn");
   const modeHint = document.getElementById("modeHint");
   const sendBtn = document.getElementById("sendBtn");
@@ -326,6 +328,50 @@
     return card;
   }
 
+  function renderDocAnswerContent(msg) {
+    const docData = msg.docAnswer || {};
+    const wrap = document.createElement("div");
+    wrap.className = "doc-answer-card";
+
+    if (docData.rewritten_question && docData.rewritten_question !== msg.originalQuestion) {
+      const rw = document.createElement("div");
+      rw.className = "doc-rewritten";
+      rw.textContent = `Rewritten query: ${docData.rewritten_question}`;
+      wrap.appendChild(rw);
+    }
+
+    const prose = document.createElement("div");
+    prose.className = "assistant-prose";
+    prose.innerHTML = renderMarkdown(msg.content || "");
+    wrap.appendChild(prose);
+
+    const citations = Array.isArray(docData.citations) ? docData.citations : [];
+    if (citations.length > 0) {
+      const box = document.createElement("div");
+      box.className = "citations-box";
+      const title = document.createElement("div");
+      title.className = "citations-title";
+      title.textContent = `Verified Citations (${citations.length})`;
+      box.appendChild(title);
+
+      for (const cit of citations) {
+        const item = document.createElement("div");
+        item.className = "citation-item";
+        item.innerHTML = `
+          <div class="citation-head">
+            <span>${escapeHtml(cit.source || "document")}</span>
+            <span class="citation-page">p.${escapeHtml(cit.page)}</span>
+          </div>
+          <div class="citation-quote">${escapeHtml(cit.quote || "")}</div>
+        `;
+        box.appendChild(item);
+      }
+      wrap.appendChild(box);
+    }
+
+    return wrap;
+  }
+
   function renderMessages() {
     const thread = getActiveThread();
     if (!thread || thread.messages.length === 0) {
@@ -366,8 +412,15 @@
           loader.className = "extract-loading";
           loader.innerHTML = `<span class="spinner" aria-hidden="true"></span><span>Extracting structured fields...</span>`;
           body.appendChild(loader);
+        } else if (msg.kind === "doc" && msg.loading) {
+          const loader = document.createElement("div");
+          loader.className = "extract-loading";
+          loader.innerHTML = `<span class="spinner" aria-hidden="true"></span><span>Searching document &amp; verifying citations...</span>`;
+          body.appendChild(loader);
         } else if (msg.kind === "extract" && msg.extracted) {
           body.appendChild(renderExtractContent(msg));
+        } else if (msg.kind === "doc" && msg.docAnswer) {
+          body.appendChild(renderDocAnswerContent(msg));
         } else if (msg.streaming && !msg.content) {
           const typing = document.createElement("div");
           typing.className = "typing-indicator";
@@ -417,12 +470,17 @@
   function setMode(mode) {
     currentMode = mode;
     modeChatBtn.classList.toggle("active", mode === "chat");
+    modeDocBtn?.classList.toggle("active", mode === "doc");
     modeExtractBtn.classList.toggle("active", mode === "extract");
     navChatBtn?.classList.toggle("active", mode === "chat");
+    navDocBtn?.classList.toggle("active", mode === "doc");
     navExtractBtn?.classList.toggle("active", mode === "extract");
     if (mode === "chat") {
       promptInput.placeholder = "Message C3 LLM...";
       modeHint.textContent = "Enter to send · Shift+Enter for new line";
+    } else if (mode === "doc") {
+      promptInput.placeholder = "Ask a question about the indexed document...";
+      modeHint.textContent = "Grounded RAG with page citations (/answer)";
     } else {
       promptInput.placeholder = 'Paste text to extract (e.g. "Rahul paid 500 rupees on 3 December 2026.")...';
       modeHint.textContent = "Extracts name, amount & date JSON";
@@ -469,15 +527,17 @@
     const assistantMsg = {
       role: "assistant",
       kind: currentMode,
+      originalQuestion: text,
       content: "",
       streaming: currentMode === "chat",
-      loading: currentMode === "extract",
+      loading: currentMode === "extract" || currentMode === "doc",
       provider: null,
       model: null,
       cached: false,
       latency_s: null,
       fallback_chain: [],
       extracted: null,
+      docAnswer: null,
       error: null,
     };
     thread.messages.push(assistantMsg);
@@ -523,6 +583,36 @@
         assistantMsg.provider = data.provider;
         assistantMsg.model = data.model;
         assistantMsg.cached = data.cached;
+        assistantMsg.latency_s = data.latency_s;
+        assistantMsg.fallback_chain = data.fallback_chain || [];
+      } else if (currentMode === "doc") {
+        const resp = await fetch(`${API_BASE}/answer`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            question: text,
+            history: priorHistory,
+            provider: selectedProvider,
+            use_cache: useCache,
+          }),
+          signal: abortController.signal,
+        });
+        clearWakeTimer();
+        if (!resp.ok) {
+          const errBody = await resp.json().catch(() => ({}));
+          throw new Error(errBody.detail || `HTTP ${resp.status}`);
+        }
+        const data = await resp.json();
+        assistantMsg.loading = false;
+        assistantMsg.content = data.answer || "";
+        assistantMsg.docAnswer = {
+          found: Boolean(data.found),
+          citations: data.citations || [],
+          rewritten_question: data.rewritten_question || null,
+          best_score: data.best_score,
+        };
+        assistantMsg.provider = data.provider || "rag";
+        assistantMsg.cached = Boolean(data.cached);
         assistantMsg.latency_s = data.latency_s;
         assistantMsg.fallback_chain = data.fallback_chain || [];
       } else {
@@ -644,6 +734,12 @@
     promptInput.focus();
   });
 
+  navDocBtn?.addEventListener("click", () => {
+    setMode("doc");
+    closeSidebarOnMobile();
+    promptInput.focus();
+  });
+
   navExtractBtn?.addEventListener("click", () => {
     setMode("extract");
     closeSidebarOnMobile();
@@ -659,6 +755,7 @@
   });
 
   modeChatBtn.addEventListener("click", () => setMode("chat"));
+  modeDocBtn?.addEventListener("click", () => setMode("doc"));
   modeExtractBtn.addEventListener("click", () => setMode("extract"));
 
   promptInput.addEventListener("input", () => {

@@ -47,14 +47,21 @@
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
           </svg>
-          <span>AI Chat</span>
+          <span>Chat</span>
+        </button>
+        <button type="button" class="quick-nav-btn" id="navDocBtn" data-mode="doc">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+          </svg>
+          <span>Doc Q&amp;A</span>
         </button>
         <button type="button" class="quick-nav-btn" id="navExtractBtn" data-mode="extract">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <polyline points="16 18 22 12 16 6"></polyline>
             <polyline points="8 6 2 12 8 18"></polyline>
           </svg>
-          <span>JSON Extract</span>
+          <span>Extract</span>
         </button>
       </div>
 
@@ -86,7 +93,7 @@
             <span class="arch-node">NVIDIA</span>
           </div>
           <div class="arch-meta">
-            <span>Endpoints: <code>/chat</code> · <code>/extract</code></span>
+            <span><code>/chat</code> · <code>/extract</code> · <code>/answer</code></span>
             <button class="text-btn" id="clearCacheBtn" type="button" title="Clear server response cache">Clear cache</button>
           </div>
         </div>
@@ -190,6 +197,32 @@
               </button>
             </div>
           </div>
+
+          <!-- Category 3: Document Q&A (/answer) -->
+          <div class="prompt-section">
+            <div class="prompt-section-header">
+              <span class="prompt-section-badge doc">Document Q&amp;A (RAG)</span>
+              <span class="prompt-section-hint">Calls <code>/answer</code> with hybrid search &amp; page citations</span>
+            </div>
+            <div class="starter-grid">
+              <button type="button" class="starter-card doc" data-mode="doc" data-prompt="How many total credits and semesters does the B.Tech. AI &amp; DS program span?">
+                <span class="starter-tag doc">Text Page</span>
+                <span class="starter-text">How many total credits and semesters does the B.Tech. AI &amp; DS program span?</span>
+              </button>
+              <button type="button" class="starter-card doc" data-mode="doc" data-prompt="What is the course title and credit count for 24BSMA201?">
+                <span class="starter-tag doc">Table Page</span>
+                <span class="starter-text">What is the course title and credit count for 24BSMA201?</span>
+              </button>
+              <button type="button" class="starter-card doc" data-mode="doc" data-prompt="After what time are lab swipe cards mandatory according to the scanned AI lab notice?">
+                <span class="starter-tag doc">Scanned Page</span>
+                <span class="starter-text">After what time are lab swipe cards mandatory according to the scanned AI lab notice?</span>
+              </button>
+              <button type="button" class="starter-card doc" data-mode="doc" data-prompt="What is the Wi-Fi password for the campus guest network?">
+                <span class="starter-tag doc">Relevance Gate</span>
+                <span class="starter-text">What is the Wi-Fi password for the campus guest network?</span>
+              </button>
+            </div>
+          </div>
         </section>
 
         <div class="messages-container hidden" id="messagesContainer" aria-live="polite"></div>
@@ -208,6 +241,9 @@
             <div class="mode-switch" role="group" aria-label="Mode selector">
               <button type="button" class="mode-btn active" data-mode="chat" id="modeChatBtn">
                 Chat
+              </button>
+              <button type="button" class="mode-btn" data-mode="doc" id="modeDocBtn">
+                Doc Q&amp;A
               </button>
               <button type="button" class="mode-btn" data-mode="extract" id="modeExtractBtn">
                 Extract
