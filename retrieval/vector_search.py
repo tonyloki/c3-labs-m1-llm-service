@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 from typing import Any
 
@@ -52,6 +53,20 @@ class VectorIndex:
         """Embed query with the index's exact embedding model and return top-k cosine hits."""
         if not self.is_ready():
             return []
+
+        expected_dim = self.manifest.get("embedding_dim")
+        if expected_dim is not None and int(expected_dim) != self.vectors.shape[1]:
+            raise RuntimeError(
+                f"Index dimension mismatch: manifest={expected_dim}, vectors={self.vectors.shape[1]}"
+            )
+
+        env_model = (os.getenv("EMBEDDING_MODEL") or "").strip()
+        if env_model and env_model != self.embedding_model:
+            raise RuntimeError(
+                f"Configured EMBEDDING_MODEL '{env_model}' does not match indexed manifest model "
+                f"'{self.embedding_model}'. Rebuild index with: python -m ingestion.ingest --rebuild"
+            )
+
         q_vecs, used_model = embed_texts([query], model=self.embedding_model, input_type="query")
         if used_model != self.embedding_model or q_vecs.shape[1] != self.vectors.shape[1]:
             raise RuntimeError(

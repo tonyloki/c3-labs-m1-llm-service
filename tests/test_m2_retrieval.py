@@ -58,3 +58,34 @@ def test_reranker_top5_and_relevance_gate() -> None:
         assert gate_bad.passed is False
 
     asyncio.run(_run())
+
+
+def test_embedding_model_and_dimension_mismatch_rejected(monkeypatch, tmp_path: Path) -> None:
+    """Verify mismatched EMBEDDING_MODEL, mismatched dimensions, and Render offline guard raise RuntimeError."""
+    import json
+    import numpy as np
+    import pytest
+    from ingestion.embedder import embed_texts
+
+    # 1. Explicit EMBEDDING_MODEL mismatch against manifest.json
+    idx = VectorIndex()
+    monkeypatch.setenv("EMBEDDING_MODEL", "nvidia/llama-3.2-nv-embedqa-1b-v2")
+    with pytest.raises(RuntimeError, match="does not match indexed manifest model"):
+        idx.search("test query")
+    monkeypatch.delenv("EMBEDDING_MODEL", raising=False)
+
+    # 2. Corrupted/mismatched embedding_dim in manifest.json
+    (tmp_path / "chunks.json").write_text(json.dumps([{"chunk_id": "c1", "page": 1, "content": "hi"}]))
+    np.save(tmp_path / "vectors.npy", np.ones((1, 384), dtype=np.float32))
+    (tmp_path / "manifest.json").write_text(
+        json.dumps({"embedding_model": "local-hash-384", "embedding_dim": 2048})
+    )
+    bad_idx = VectorIndex(index_dir=tmp_path)
+    with pytest.raises(RuntimeError, match="Index dimension mismatch"):
+        bad_idx.search("test query")
+
+    # 3. Render production guard blocks local-hash-384 unless ALLOW_OFFLINE_EMBEDDINGS=true
+    monkeypatch.setenv("RENDER", "true")
+    monkeypatch.delenv("ALLOW_OFFLINE_EMBEDDINGS", raising=False)
+    with pytest.raises(RuntimeError, match="Refusing to use offline test embeddings"):
+        embed_texts(["hello"], model="local-hash-384")

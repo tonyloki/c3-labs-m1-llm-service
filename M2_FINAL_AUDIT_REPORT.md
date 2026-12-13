@@ -35,7 +35,10 @@
 - **Modified (Audit Fixes)**:
   1. [`.github/workflows/eval.yml`](file:///c:/Users/Logesh/Documents/task/c3-labs-m1-llm-service/.github/workflows/eval.yml): Added `-r requirements-ingest.txt` to CI `pip install` so `tests/test_m2_ingestion.py` runs in clean runners.
   2. [`ingestion/embedder.py`](file:///c:/Users/Logesh/Documents/task/c3-labs-m1-llm-service/ingestion/embedder.py): Added `RENDER` guard preventing accidental use of `local-hash-384` in Render production unless `ALLOW_OFFLINE_EMBEDDINGS=true`.
-  3. [`tests/test_m2_answer_and_api.py`](file:///c:/Users/Logesh/Documents/task/c3-labs-m1-llm-service/tests/test_m2_answer_and_api.py): Added `test_adversarial_citation_enforcement` testing fake source names, fabricated quotes, and unretrieved `[p.99]` citations.
+  3. [`retrieval/vector_search.py`](file:///c:/Users/Logesh/Documents/task/c3-labs-m1-llm-service/retrieval/vector_search.py): Added explicit `manifest.embedding_dim` validation and `EMBEDDING_MODEL` env-var consistency check in `VectorIndex.search()` so mismatched models/dimensions fail fast with `RuntimeError` instead of silently mixing models.
+  4. [`tests/test_m2_answer_and_api.py`](file:///c:/Users/Logesh/Documents/task/c3-labs-m1-llm-service/tests/test_m2_answer_and_api.py): Added `test_adversarial_citation_enforcement` testing fake source names, fabricated quotes, and unretrieved `[p.99]` citations.
+  5. [`tests/test_m2_ingestion.py`](file:///c:/Users/Logesh/Documents/task/c3-labs-m1-llm-service/tests/test_m2_ingestion.py): Added `test_ocr_extraction_and_fallback_distinction` and `test_model_change_invalidates_old_vectors`.
+  6. [`tests/test_m2_retrieval.py`](file:///c:/Users/Logesh/Documents/task/c3-labs-m1-llm-service/tests/test_m2_retrieval.py): Added `test_embedding_model_and_dimension_mismatch_rejected`.
 
 ---
 
@@ -49,8 +52,12 @@
    - `Manifest: {'embedding_model': 'local-hash-384', 'embedding_dim': 384, 'dataset_version': '2b0da89badfd1d61', 'chunk_count': 15, ...}`
 2. **Evaluation Gate Failure Check**:
    - `.\.venv\Scripts\python.exe evaluation/eval.py --n 10 --min-score 1.01` → `FAIL: score 1.0000 < min-score 1.0100`, `Exit code when below min-score: 1`.
-3. **Full Test Suite (After Audit Fixes)**:
-   - `.\.venv\Scripts\python.exe -m pytest -v` → **`32 passed, 1 warning in 15.95s`** (19 Lab 1 tests + 13 M2 tests).
+3. **Full Test Suite (After Pre-Deployment Audit Fixes)**:
+   - `.\.venv\Scripts\python.exe -m pytest -v` → **`35 passed, 1 warning in 19.35s`** (19 Lab 1 tests + 16 M2 tests).
+   - `.\.venv\Scripts\python.exe evaluation/eval.py --n 10 --min-score 0.70` → **`overall_score: 1.0` (`10/10`)**, exited `0` (`offline_deterministic` mode).
+4. **Local OCR & Live Embedding Limitations**:
+   - `C:\Program Files\Tesseract-OCR\tesseract.exe`: `False` (Tesseract binary not installed locally).
+   - `GEMINI_API_KEY` / `NVIDIA_API_KEY`: `False` (no local `.env` credentials). Live Gemini Vision OCR, live `nvidia/llama-3.2-nv-embedqa-1b-v2` (2,048-dim) embedding, and live NVIDIA NIM reranking remain **NOT VERIFIED** locally.
 
 ---
 
