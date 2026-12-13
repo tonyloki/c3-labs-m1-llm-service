@@ -17,6 +17,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
+from answer.routes import router as answer_router
+from answer.service import AnswerService
 from llm import (
     ChatRequest,
     ChatResponse,
@@ -25,7 +27,11 @@ from llm import (
     FallbackRouter,
     ProviderError,
     TTLCache,
+    ValidationErrorResponse,
+    is_time_sensitive_query,
+    sanitize_error_text,
 )
+from retrieval.vector_search import VectorIndex
 
 BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
@@ -70,7 +76,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         timeout=httpx.Timeout(settings.provider_timeout_seconds, connect=10.0),
         headers={"User-Agent": "C3-Labs-LLM-Service/1.0"},
     )
-    app.state.router = FallbackRouter(
+    router = FallbackRouter(
         client=client,
         cache=TTLCache(
             max_items=settings.cache_max_items,
@@ -78,6 +84,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         ),
         cooldown_seconds=settings.circuit_breaker_cooldown_seconds,
     )
+    app.state.router = router
+    app.state.answer_service = AnswerService(router=router, index=VectorIndex())
     try:
         yield
     finally:
@@ -101,6 +109,8 @@ app.add_middleware(
 if STATIC_DIR.exists():
     app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
+app.include_router(answer_router)
+
 
 def _get_router(request: Request) -> FallbackRouter:
     return request.app.state.router
@@ -117,9 +127,20 @@ async def serve_ui() -> Response:
 
 @app.get("/health")
 async def health(request: Request) -> dict[str, Any]:
-    """Return service health, provider fallback order, and cache statistics."""
+    """Return service health, provider fallback order, cache stats, and RAG index status."""
     snapshot = _get_router(request).status_snapshot()
-    return {"status": "ok", "fallback_order": snapshot["order"], "cache": snapshot["cache"]}
+    idx = request.app.state.answer_service.index
+    return {
+        "status": "ok",
+        "fallback_order": snapshot["order"],
+        "cache": snapshot["cache"],
+        "rag_index": {
+            "ready": idx.is_ready(),
+            "chunks": len(idx.chunks),
+            "embedding_model": idx.embedding_model,
+            "dataset_version": idx.dataset_version,
+        },
+    }
 
 
 @app.get("/api/status")
@@ -135,14 +156,25 @@ async def clear_cache(request: Request) -> dict[str, int]:
 
 
 @app.post("/chat", response_model=ChatResponse)
-async def chat_endpoint(payload: ChatRequest, request: Request) -> ChatResponse | StreamingResponse:
+async def chat_endpoint(
+    payload: ChatRequest, request: Request, response: Response
+) -> ChatResponse | StreamingResponse:
     """Handle chat completions as SSE streams or single JSON responses."""
     router = _get_router(request)
     if not payload.stream:
         try:
-            return await router.chat_once(payload)
+            result = await router.chat_once(payload)
         except ProviderError as exc:
-            raise HTTPException(status_code=503, detail=str(exc)) from exc
+            raise HTTPException(status_code=503, detail=sanitize_error_text(str(exc))) from exc
+
+        cache_header = (
+            "BYPASS"
+            if not payload.use_cache or is_time_sensitive_query(payload.message)
+            else ("HIT" if result.cached else "MISS")
+        )
+        response.headers["X-Cache"] = cache_header
+        response.headers["X-Provider"] = result.provider
+        return result
 
     async def event_generator() -> AsyncIterator[str]:
         async for event in router.chat_stream_events(payload):
@@ -160,9 +192,17 @@ async def chat_endpoint(payload: ChatRequest, request: Request) -> ChatResponse 
 
 
 @app.post("/extract", response_model=ExtractResponse)
-async def extract_endpoint(payload: ExtractRequest, request: Request) -> ExtractResponse:
-    """Extract structured (name, amount, date) JSON fields from unstructured text."""
+async def extract_endpoint(
+    payload: ExtractRequest, request: Request, response: Response
+) -> ExtractResponse:
+    """Extract structured payment JSON fields from unstructured text."""
     try:
-        return await _get_router(request).extract(payload)
+        result = await _get_router(request).extract(payload)
+    except ValidationErrorResponse as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     except ProviderError as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
+        raise HTTPException(status_code=503, detail=sanitize_error_text(str(exc))) from exc
+
+    response.headers["X-Cache"] = "BYPASS" if not payload.use_cache else ("HIT" if result.cached else "MISS")
+    response.headers["X-Provider"] = result.provider
+    return result

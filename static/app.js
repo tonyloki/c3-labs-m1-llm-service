@@ -271,33 +271,50 @@
   }
 
   function renderExtractContent(msg) {
-    const data = msg.extracted || {};
-    const jsonPretty = JSON.stringify(
-      { name: data.name ?? null, amount: data.amount ?? null, date: data.date ?? null },
-      null,
-      2
-    );
+    const payments = Array.isArray(msg.extracted?.payments) && msg.extracted.payments.length > 0
+      ? msg.extracted.payments
+      : [{ name: msg.extracted?.name ?? null, amount: msg.extracted?.amount ?? null, date: msg.extracted?.date ?? null }];
+    const jsonPretty = JSON.stringify(msg.extracted || {}, null, 2);
 
     const card = document.createElement("div");
     card.className = "extract-card";
+    const rowsHtml = payments
+      .map((p, idx) => {
+        const amountLabel = p.amount !== null && p.amount !== undefined
+          ? `${p.amount}${p.currency ? " " + p.currency : ""}`
+          : "null";
+        const dateLabel = p.date ?? (p.date_ambiguous ? "Ambiguous / Unresolved" : "null");
+        const noteHtml = p.date_note
+          ? `<div style="grid-column:1/-1;font-size:12px;color:var(--amber);margin-top:-2px;">Note: ${escapeHtml(p.date_note)}</div>`
+          : "";
+        const headerHtml = payments.length > 1
+          ? `<div style="grid-column:1/-1;font-size:11px;font-weight:600;color:var(--text-muted);">Payment #${idx + 1}</div>`
+          : "";
+        return `
+          <div class="extract-grid">
+            ${headerHtml}
+            <div class="extract-field">
+              <div class="extract-label">Name</div>
+              <div class="extract-value">${escapeHtml(p.name ?? "null")}</div>
+            </div>
+            <div class="extract-field">
+              <div class="extract-label">Amount</div>
+              <div class="extract-value">${escapeHtml(amountLabel)}</div>
+            </div>
+            <div class="extract-field">
+              <div class="extract-label">Date</div>
+              <div class="extract-value">${escapeHtml(dateLabel)}</div>
+            </div>
+            ${noteHtml}
+          </div>`;
+      })
+      .join("");
+
     card.innerHTML = `
       <div class="extract-card-header">
-        <span>Structured Extraction Result</span>
+        <span>Structured Extraction Result (${payments.length})</span>
       </div>
-      <div class="extract-grid">
-        <div class="extract-field">
-          <div class="extract-label">Name</div>
-          <div class="extract-value">${escapeHtml(data.name ?? "—")}</div>
-        </div>
-        <div class="extract-field">
-          <div class="extract-label">Amount</div>
-          <div class="extract-value">${escapeHtml(data.amount ?? "—")}</div>
-        </div>
-        <div class="extract-field">
-          <div class="extract-label">Date</div>
-          <div class="extract-value">${escapeHtml(data.date ?? "—")}</div>
-        </div>
-      </div>
+      ${rowsHtml}
       <div class="code-block" style="margin:0;">
         <div class="code-header">
           <span>json</span>
@@ -496,7 +513,12 @@
         }
         const data = await resp.json();
         assistantMsg.loading = false;
-        assistantMsg.extracted = { name: data.name, amount: data.amount, date: data.date };
+        assistantMsg.extracted = {
+          payments: data.payments || [],
+          name: data.name ?? null,
+          amount: data.amount ?? null,
+          date: data.date ?? null,
+        };
         assistantMsg.content = JSON.stringify(assistantMsg.extracted, null, 2);
         assistantMsg.provider = data.provider;
         assistantMsg.model = data.model;

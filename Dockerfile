@@ -10,6 +10,10 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY main.py llm.py ./
+COPY ingestion/ ./ingestion/
+COPY retrieval/ ./retrieval/
+COPY answer/ ./answer/
+COPY data/ ./data/
 COPY static/ ./static/
 
 EXPOSE 8000

@@ -1,0 +1,11 @@
+{
+  "embedding_model": "local-hash-384",
+  "embedding_dim": 384,
+  "dataset_version": "2b0da89badfd1d61",
+  "chunk_count": 15,
+  "documents": [
+    "sairam_ai_ds_handbook.pdf"
+  ],
+  "needs_human_review_count": 0,
+  "indexed_at": "2026-12-13T17:11:03.605332+00:00"
+}

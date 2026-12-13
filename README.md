@@ -557,3 +557,122 @@ The frontend is bundled in `static/` and served directly alongside the FastAPI a
 - **No Request Authentication or Rate Limiting**: API endpoints (including `POST /api/cache/clear`) do not enforce API key authentication or per-client rate limiting. Adding bearer auth or rate-limiting middleware is recommended for public deployments.
 - **Token-Level Usage Metrics**: Responses report `latency_s` and `cached` status, but do not yet surface prompt/completion token counts from upstream providers.
 - **Pinned Provider Fallback**: Selecting a specific provider (`gemini`, `groq`, or `nvidia`) bypasses failover by design; adding an optional "preferred provider with fallback" mode could improve resilience when a user has a preference.
+
+---
+
+## 17. Lab 2 — Chat With Your Document (Milestone M2)
+
+### A. Project Overview
+
+Lab 2 extends the Lab 1 service with a complete **Retrieval-Augmented Generation (RAG)** document question-answering pipeline via `POST /answer`. PDF documents containing normal text, tables, and scanned pages are parsed, classified, quality-checked, chunked, embedded, and persisted locally into `data/index/`. At runtime on Render, `POST /answer` rewrites follow-up questions using conversation history, runs hybrid BM25 + vector retrieval merged via Reciprocal Rank Fusion (RRF), reranks the top 20 candidates down to 5, applies a relevance gate (`RELEVANCE_THRESHOLD=0.38`), and generates strictly grounded answers with server-verified page-level citations through the Lab 1 `FallbackRouter` and `TTLCache`.
+
+### B. Pipeline Diagram
+
+```mermaid
+flowchart LR
+    subgraph Local ["Local Ingestion Pipeline (ingestion/)"]
+        PDF["PDF Documents"] --> Parse["Parse (PyMuPDF / pdfplumber / OCR)"]
+        Parse --> Classify["Classify Page (text / table / scanned)"]
+        Classify --> Chunk["Chunk (120w, 30w overlap, intact tables)"]
+        Chunk --> Embed["Embed (EMBEDDING_MODEL)"]
+        Embed --> Store["Persist (data/index/chunks.json + vectors.npy)"]
+    end
+
+    subgraph Render ["Render Runtime Pipeline (retrieval/ + answer/)"]
+        Store --> Search["BM25 + Vector Search"]
+        Search --> RRF["RRF (k=60, Top 20)"]
+        RRF --> Rerank["Rerank Top 20 -> Top 5"]
+        Rerank --> Gate{"Relevance Gate (>= 0.38)"}
+        Gate -- "Pass" --> Router["Lab 1 FallbackRouter"]
+        Router --> Answer["Grounded Answer + Verified Citations"]
+        Gate -- "Fail" --> IDK["I don't know (found=false, citations=[])"]
+    end
+```
+
+### C. Parser Comparison
+
+| Page type | Tool | Extracted output | Problems | Selected tool |
+| :--- | :--- | :--- | :--- | :--- |
+| **Normal text** | `PyMuPDF` (`get_text("text")`) | Clean paragraph text | Minor em-dash glyph replacement in `helv` | **PyMuPDF** |
+| **Table** | `PyMuPDF` (`get_text("text")`) | Flattened cell-by-cell lines | Loses row/column alignment | — |
+| **Table** | `pdfplumber` (`extract_tables()`) | Structured 2D row/column arrays → Markdown | Requires bordered/aligned cells | **pdfplumber** |
+| **Scanned** | `PyMuPDF` (`get_text("text")`) | Empty string (`0` words) | No selectable text layer | — |
+| **Scanned** | `Gemini Vision` / `pytesseract` / `.scans.json` | Full notice/circular text | Needs `GEMINI_API_KEY` or `tesseract` binary; flags `needs_human_review=True` if unavailable | **Gemini Vision → pytesseract → Human-review** |
+
+### D. `POST /answer` API Documentation
+
+- **Request Schema (`AnswerRequest`)**:
+  ```json
+  {
+    "question": "What about its credits?",
+    "history": [
+      { "role": "user", "content": "What is 24BSMA201 about?" },
+      { "role": "assistant", "content": "It is Discrete Structures [p.7]." }
+    ],
+    "provider": "auto",
+    "use_cache": true
+  }
+  ```
+- **Response Schema (`AnswerResponse`, `found: true`)**:
+  ```json
+  {
+    "answer": "24BSMA201 has 4 credits [p.7].",
+    "found": true,
+    "citations": [
+      {
+        "source": "sairam_ai_ds_handbook.pdf",
+        "page": 7,
+        "quote": "7. Semester 3 & 4 Core Course Catalog | Code | Course Title | ..."
+      }
+    ],
+    "rewritten_question": "How many credits does 24BSMA201 have?",
+    "provider": "gemini",
+    "cached": false,
+    "latency_s": 0.41,
+    "best_score": 0.72,
+    "fallback_chain": ["gemini"]
+  }
+  ```
+- **Unanswerable Behaviour (`found: false`)**: When the relevance gate score is below `RELEVANCE_THRESHOLD`, the generation model is **not** called and `/answer` returns `{"answer": "I don't know. I could not find this in the document.", "found": false, "citations": []}`.
+- **Citation Verification**: Citations are constructed server-side from the 5 supplied chunks only; any unsupported `[p.XX]` tag emitted by the model is stripped.
+
+### E. Setup, Ingestion & Evaluation Instructions
+
+```bash
+# 1. Install runtime dependencies (Render + local)
+pip install -r requirements.txt
+
+# 2. Install local ingestion dependencies (PDF/table/OCR)
+pip install -r requirements-ingest.txt
+
+# 3. Ingest PDFs into data/index/ (use --rebuild to force re-indexing)
+python -m ingestion.ingest --input ./documents --model local-hash-384
+# Or with NVIDIA embeddings when NVIDIA_API_KEY is set:
+python -m ingestion.ingest --input ./documents --rebuild
+
+# 4. Run full automated test suite (31 tests)
+pytest -v
+
+# 5. Run 30-question evaluation & 10-question CI gate
+python evaluation/eval.py
+python evaluation/eval.py --n 10 --min-score 0.70
+```
+
+### F. Evaluation Results (`evaluation/report.md`, `offline_deterministic` mode)
+
+| Metric | Baseline (Vector-only) | Improved (Hybrid + RRF + Rerank + Gate) |
+| :--- | :---: | :---: |
+| Right page in top 5 (of 24 answerable) | 21/24 | 24/24 |
+| Right page cited in answer | 18/24 | 24/24 |
+| Answer correct (of 30 total) | 18/30 | 28/30 |
+| Correct "I don't know" on unanswerable (of 6) | 0/6 | 5/6 |
+| Wrong "I don't know" on answerable (of 24) | 0/24 | 0/24 |
+| Median response time | 0.0003s | 0.0024s |
+| p95 response time | 0.0004s | 0.0029s |
+| Est. tokens per question | 479.7 | 401.1 |
+
+### G. Deployment & CI Configuration
+
+- **Render**: Uses `requirements.txt` (without heavy ingestion packages) and `uvicorn main:app --host 0.0.0.0 --port $PORT`. Versioned `data/index/` (`chunks.json`, `vectors.npy`, `manifest.json`) is committed in the repo so Render has immediate persistent access without ephemeral-filesystem loss.
+- **Environment Variables (M2)**: `EMBEDDING_MODEL`, `RERANK_MODEL`, `RERANK_MODE`, `RELEVANCE_THRESHOLD` (default `0.38`), `COURSE_CATALOG_PATH`.
+- **GitHub Actions (`.github/workflows/eval.yml`)**: Runs `pytest -q` and `python evaluation/eval.py --n 10 --min-score 0.70` on every `push` using repository secrets `NVIDIA_API_KEY`, `GEMINI_API_KEY`, and `GROQ_API_KEY`.

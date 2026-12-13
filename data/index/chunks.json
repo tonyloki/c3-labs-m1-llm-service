@@ -1,0 +1,137 @@
+[
+  {
+    "document": "sairam_ai_ds_handbook.pdf",
+    "section": "1. Program Overview & Mission",
+    "page": 1,
+    "chunk_id": "sairam_ai_ds_handbook_p1_c1",
+    "content": "1. Program Overview & Mission Sri Sairam Engineering College ? Department of Artificial Intelligence and Data Science (AI & DS). The B.Tech. AI & DS program is a four-year undergraduate degree spanning 8 semesters and 164 total credits. The primary objective of the program is to train engineers capable of building reliable machine learning systems, data pipelines, and ethical AI applications. All students complete foundational mathematics in Semesters 1?3 before advancing to core AI, deep learning, and natural language processing.",
+    "extraction_type": "text",
+    "needs_human_review": false
+  },
+  {
+    "document": "sairam_ai_ds_handbook.pdf",
+    "section": "2. Attendance & Academic Standing",
+    "page": 2,
+    "chunk_id": "sairam_ai_ds_handbook_p2_c1",
+    "content": "2. Attendance & Academic Standing Minimum attendance required to appear for end-semester university examinations is 75 percent per course. Students with medical condonation between 65 percent and 74 percent must submit a certified medical dossier within 5 working days of return. Continuous Internal Assessment (CIA) accounts for 40 percent of the final grade, while the End Semester Examination accounts for 60 percent. A minimum of 50 percent aggregate (internal plus external) is required to pass any theory or laboratory course.",
+    "extraction_type": "text",
+    "needs_human_review": false
+  },
+  {
+    "document": "sairam_ai_ds_handbook.pdf",
+    "section": "3. Laboratory & Compute Guidelines",
+    "page": 3,
+    "chunk_id": "sairam_ai_ds_handbook_p3_c1",
+    "content": "3. Laboratory & Compute Guidelines The AI Innovation Lab is equipped with 60 workstations and a shared GPU cluster running Ubuntu 22.04 LTS. Students must store datasets under /data/projects/<roll_number> and never commit API keys or credentials to Git repositories. GPU jobs exceeding 4 hours require prior approval from the lab coordinator via the internal scheduling portal. All experiment notebooks must record random seeds, dataset versions, and evaluation metrics.",
+    "extraction_type": "text",
+    "needs_human_review": false
+  },
+  {
+    "document": "sairam_ai_ds_handbook.pdf",
+    "section": "4. Mini-Project & Capstone Policy",
+    "page": 4,
+    "chunk_id": "sairam_ai_ds_handbook_p4_c1",
+    "content": "4. Mini-Project & Capstone Policy In Semester 6, every student team (maximum 3 members) completes a 2-credit Mini-Project focused on applied data engineering or RAG systems. In Semester 8, the 10-credit Capstone Project requires a working deployed prototype, automated test suite, and technical defense. Plagiarism exceeding 15 percent similarity in project reports results in automatic resubmission. External industry internships of at least 6 weeks may substitute for one 3-credit professional elective upon department review.",
+    "extraction_type": "text",
+    "needs_human_review": false
+  },
+  {
+    "document": "sairam_ai_ds_handbook.pdf",
+    "section": "5. Examination & Revaluation Rules",
+    "page": 5,
+    "chunk_id": "sairam_ai_ds_handbook_p5_c1",
+    "content": "5. Examination & Revaluation Rules Hall tickets are issued 7 days prior to the first theory examination only to students with zero library or lab dues. Electronic devices including smartwatches and programmable calculators are strictly prohibited inside examination halls. Applications for answer-script photocopy and revaluation must be submitted within 10 calendar days of result publication. Supplementary examinations are conducted once per semester for failed core courses.",
+    "extraction_type": "text",
+    "needs_human_review": false
+  },
+  {
+    "document": "sairam_ai_ds_handbook.pdf",
+    "section": "6. Student Support & Mentoring",
+    "page": 6,
+    "chunk_id": "sairam_ai_ds_handbook_p6_c1",
+    "content": "6. Student Support & Mentoring Each faculty mentor advises a cohort of 20 students throughout all four academic years. Weekly mentoring hours are held every Wednesday from 3:00 PM to 4:30 PM in Block C, Room 204. Merit-cum-means scholarships cover up to 50 percent of tuition fees for top 5 percent rank holders with family income below INR 4,00,000. Grievance redressal requests are acknowledged within 48 hours by the Department Academic Committee.",
+    "extraction_type": "text",
+    "needs_human_review": false
+  },
+  {
+    "document": "sairam_ai_ds_handbook.pdf",
+    "section": "7. Semester 3 & 4 Core Course Catalog",
+    "page": 7,
+    "chunk_id": "sairam_ai_ds_handbook_p7_t1",
+    "content": "7. Semester 3 & 4 Core Course Catalog\n| Code | Course Title | Category | Credits | CIA / ESE |\n| --- | --- | --- | --- | --- |\n| 24BSMA201 | Discrete Structures | BS | 4 | 40 / 60 |\n| 24CSPC201 | Data Structures and Algorithms | PC | 4 | 40 / 60 |\n| 24ADPC202 | Probability and Statistics for AI | PC | 4 | 40 / 60 |\n| 24ADPC301 | Machine Learning Foundations | PC | 4 | 40 / 60 |\n| 24ADPC302 | Database Management Systems | PC | 3 | 40 / 60 |",
+    "extraction_type": "table",
+    "needs_human_review": false
+  },
+  {
+    "document": "sairam_ai_ds_handbook.pdf",
+    "section": "8. Semester 5 & 6 Specialization Electives",
+    "page": 8,
+    "chunk_id": "sairam_ai_ds_handbook_p8_t1",
+    "content": "8. Semester 5 & 6 Specialization Electives\n| Code | Course Title | Category | Credits | Prerequisites |\n| --- | --- | --- | --- | --- |\n| 24ADPE501 | Deep Learning Architectures | PE | 3 | 24ADPC301 |\n| 24ADPE502 | Natural Language Processing | PE | 3 | 24ADPC301 |\n| 24ADPE601 | Retrieval-Augmented Generation | PE | 3 | 24ADPE502 |\n| 24ADPE602 | Computer Vision Systems | PE | 3 | 24ADPE501 |\n| 24ADPR601 | AI Systems Mini-Project | PR | 2 | None |",
+    "extraction_type": "table",
+    "needs_human_review": false
+  },
+  {
+    "document": "sairam_ai_ds_handbook.pdf",
+    "section": "9. Grading Scale & Fee Structure",
+    "page": 9,
+    "chunk_id": "sairam_ai_ds_handbook_p9_t1",
+    "content": "9. Grading Scale & Fee Structure\n| Grade | Marks Range | Grade Points | Status |  |\n| --- | --- | --- | --- | --- |\n| O | 91 - 100 | 10 | Pass | 1,25,000 |\n| A+ | 81 - 90 | 9 | Pass | 1,25,000 |\n| A | 71 - 80 | 8 | Pass | 1,25,000 |\n| B+ | 61 - 70 | 7 | Pass | 1,25,000 |\n| B | 50 - 60 | 6 | Pass | 1,25,000 |\n| U | Below 50 | 0 | Reappear | 1,500 / paper |",
+    "extraction_type": "table",
+    "needs_human_review": false
+  },
+  {
+    "document": "sairam_ai_ds_handbook.pdf",
+    "section": "10. Library & Digital Resources",
+    "page": 10,
+    "chunk_id": "sairam_ai_ds_handbook_p10_c1",
+    "content": "10. Library & Digital Resources The Central Library remains open from 8:00 AM to 8:00 PM on all working days and 9:00 AM to 4:00 PM on Saturdays. Undergraduate students may borrow up to 5 physical books for 14 days, renewable once if no hold exists. Overdue books incur a fine of INR 2 per day after the due date. Remote access to IEEE Xplore, ACM Digital Library, and SpringerLink is enabled via institutional SSO.",
+    "extraction_type": "text",
+    "needs_human_review": false
+  },
+  {
+    "document": "sairam_ai_ds_handbook.pdf",
+    "section": "11. Placement & Career Cell Policy",
+    "page": 11,
+    "chunk_id": "sairam_ai_ds_handbook_p11_c1",
+    "content": "11. Placement & Career Cell Policy Students with zero active arrears at the end of Semester 6 are eligible for Tier-1 campus placement drives. Each eligible student may accept one Core offer and one Dream offer above INR 8,00,000 CTC. Mandatory mock technical interviews and aptitude assessments are conducted every Friday in Semester 7.",
+    "extraction_type": "text",
+    "needs_human_review": false
+  },
+  {
+    "document": "sairam_ai_ds_handbook.pdf",
+    "section": "12. Research & Publication Incentives",
+    "page": 12,
+    "chunk_id": "sairam_ai_ds_handbook_p12_c1",
+    "content": "12. Research & Publication Incentives Students publishing first-author papers in Scopus-indexed conferences receive a travel grant up to INR 15,000. Open-source software artifacts released under MIT or Apache-2.0 licenses qualify for annual departmental innovation awards. Faculty-student patent filings are fully funded by the Intellectual Property Cell.",
+    "extraction_type": "text",
+    "needs_human_review": false
+  },
+  {
+    "document": "sairam_ai_ds_handbook.pdf",
+    "section": "13. SCANNED NOTICE: AI LAB ACCESS & BADGE RULES",
+    "page": 13,
+    "chunk_id": "sairam_ai_ds_handbook_p13_c1",
+    "content": "13. SCANNED NOTICE: AI LAB ACCESS & BADGE RULES Circular Ref: SAIRAM/AIDS/2026/014 1. Lab swipe cards are mandatory after 5:30 PM. 2. Maximum continuous GPU reservation is 4 hours. 3. Food and beverages are strictly prohibited near racks. 4. Emergency shutdown contact: ext. 4412 (Lab Office).",
+    "extraction_type": "human_reviewed_scan",
+    "needs_human_review": false
+  },
+  {
+    "document": "sairam_ai_ds_handbook.pdf",
+    "section": "14. SCANNED CIRCULAR: EXAM HALL TIMINGS",
+    "page": 14,
+    "chunk_id": "sairam_ai_ds_handbook_p14_c1",
+    "content": "14. SCANNED CIRCULAR: EXAM HALL TIMINGS Circular Ref: SAIRAM/COE/2026/089 1. Morning session begins at 9:30 AM sharp. 2. Gates close at 9:45 AM; late entry is not permitted. 3. Bring college ID card and signed hall ticket. 4. Seating charts are posted at Block A lobby at 8:45 AM.",
+    "extraction_type": "human_reviewed_scan",
+    "needs_human_review": false
+  },
+  {
+    "document": "sairam_ai_ds_handbook.pdf",
+    "section": "15. SCANNED MEMO: HOSTEL CURFEW & GATE PASS",
+    "page": 15,
+    "chunk_id": "sairam_ai_ds_handbook_p15_c1",
+    "content": "15. SCANNED MEMO: HOSTEL CURFEW & GATE PASS Circular Ref: SAIRAM/HOSTEL/2026/022 1. Weekday hostel curfew is 8:30 PM. 2. Weekend day-out passes require parent SMS approval. 3. Quiet study hours are enforced from 9:00 PM to 11:30 PM. 4. Warden emergency desk operates 24/7 at Main Gate.",
+    "extraction_type": "human_reviewed_scan",
+    "needs_human_review": false
+  }
+]

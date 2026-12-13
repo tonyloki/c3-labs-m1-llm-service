@@ -1,0 +1,66 @@
+"""Dense vector similarity retrieval over persisted numpy embeddings."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+
+from ingestion.embedder import embed_texts
+
+DEFAULT_INDEX_DIR = Path(__file__).resolve().parent.parent / "data" / "index"
+
+
+class VectorIndex:
+    """Loads persisted chunks, vectors, and manifest metadata for similarity search."""
+
+    def __init__(self, index_dir: Path = DEFAULT_INDEX_DIR) -> None:
+        self.index_dir = index_dir
+        self.chunks: list[dict[str, Any]] = []
+        self.vectors: np.ndarray = np.zeros((0, 0), dtype=np.float32)
+        self.manifest: dict[str, Any] = {}
+        self.reload()
+
+    def reload(self) -> None:
+        """Load chunks.json, vectors.npy, and manifest.json from disk."""
+        chunks_path = self.index_dir / "chunks.json"
+        vectors_path = self.index_dir / "vectors.npy"
+        manifest_path = self.index_dir / "manifest.json"
+        if not (chunks_path.exists() and vectors_path.exists() and manifest_path.exists()):
+            self.chunks = []
+            self.vectors = np.zeros((0, 0), dtype=np.float32)
+            self.manifest = {}
+            return
+        self.chunks = json.loads(chunks_path.read_text(encoding="utf-8"))
+        self.vectors = np.load(vectors_path)
+        self.manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+
+    @property
+    def dataset_version(self) -> str:
+        return str(self.manifest.get("dataset_version", "empty"))
+
+    @property
+    def embedding_model(self) -> str:
+        return str(self.manifest.get("embedding_model", ""))
+
+    def is_ready(self) -> bool:
+        return bool(self.chunks) and self.vectors.ndim == 2 and len(self.chunks) == self.vectors.shape[0]
+
+    def search(self, query: str, top_k: int = 20) -> list[tuple[dict[str, Any], float, int]]:
+        """Embed query with the index's exact embedding model and return top-k cosine hits."""
+        if not self.is_ready():
+            return []
+        q_vecs, used_model = embed_texts([query], model=self.embedding_model, input_type="query")
+        if used_model != self.embedding_model or q_vecs.shape[1] != self.vectors.shape[1]:
+            raise RuntimeError(
+                f"Embedding model/dimension mismatch: index={self.embedding_model} ({self.vectors.shape[1]}), "
+                f"query={used_model} ({q_vecs.shape[1]})"
+            )
+        scores = self.vectors @ q_vecs[0]
+        ranked_indices = np.argsort(-scores)[:top_k]
+        return [
+            (self.chunks[int(idx)], float(scores[int(idx)]), rank)
+            for rank, idx in enumerate(ranked_indices, start=1)
+        ]

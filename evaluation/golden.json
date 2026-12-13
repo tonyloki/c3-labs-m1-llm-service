@@ -1,0 +1,212 @@
+[
+  {
+    "id": "text_001",
+    "question": "How many total credits and semesters does the B.Tech. AI & DS program span?",
+    "expected_answer": "8 semesters and 164 total credits",
+    "source_page": 1,
+    "type": "text"
+  },
+  {
+    "id": "text_002",
+    "question": "What is the minimum attendance required to appear for end-semester examinations?",
+    "expected_answer": "75 percent per course",
+    "source_page": 2,
+    "type": "text"
+  },
+  {
+    "id": "text_003",
+    "question": "What is the weightage split between Continuous Internal Assessment and End Semester Examination?",
+    "expected_answer": "40 percent Continuous Internal Assessment and 60 percent End Semester Examination",
+    "source_page": 2,
+    "type": "text"
+  },
+  {
+    "id": "text_004",
+    "question": "How many workstations and what operating system does the AI Innovation Lab run?",
+    "expected_answer": "60 workstations running Ubuntu 22.04 LTS",
+    "source_page": 3,
+    "type": "text"
+  },
+  {
+    "id": "text_005",
+    "question": "What is the maximum team size and credit value for the Semester 6 Mini-Project?",
+    "expected_answer": "Maximum 3 members and 2 credits",
+    "source_page": 4,
+    "type": "text"
+  },
+  {
+    "id": "text_006",
+    "question": "What plagiarism similarity threshold triggers automatic resubmission of project reports?",
+    "expected_answer": "Exceeding 15 percent similarity",
+    "source_page": 4,
+    "type": "text"
+  },
+  {
+    "id": "text_007",
+    "question": "How many days prior to the first theory examination are hall tickets issued?",
+    "expected_answer": "7 days prior",
+    "source_page": 5,
+    "type": "text"
+  },
+  {
+    "id": "text_008",
+    "question": "Within how many calendar days must answer-script revaluation applications be submitted?",
+    "expected_answer": "10 calendar days of result publication",
+    "source_page": 5,
+    "type": "text"
+  },
+  {
+    "id": "text_009",
+    "question": "When and where are weekly mentoring hours held?",
+    "expected_answer": "Every Wednesday from 3:00 PM to 4:30 PM in Block C, Room 204",
+    "source_page": 6,
+    "type": "text"
+  },
+  {
+    "id": "text_010",
+    "question": "What are the Central Library operating hours on working days and Saturdays?",
+    "expected_answer": "8:00 AM to 8:00 PM on working days and 9:00 AM to 4:00 PM on Saturdays",
+    "source_page": 10,
+    "type": "text"
+  },
+  {
+    "id": "text_011",
+    "question": "What is the overdue book fine per day at the Central Library?",
+    "expected_answer": "INR 2 per day",
+    "source_page": 10,
+    "type": "text"
+  },
+  {
+    "id": "text_012",
+    "question": "What travel grant amount is provided for first-author papers in Scopus-indexed conferences?",
+    "expected_answer": "Up to INR 15,000",
+    "source_page": 12,
+    "type": "text"
+  },
+  {
+    "id": "table_001",
+    "question": "What is the course title and credit count for 24BSMA201?",
+    "expected_answer": "Discrete Structures with 4 credits",
+    "source_page": 7,
+    "type": "table"
+  },
+  {
+    "id": "table_002",
+    "question": "How many credits is Database Management Systems (24ADPC302)?",
+    "expected_answer": "3 credits",
+    "source_page": 7,
+    "type": "table"
+  },
+  {
+    "id": "table_003",
+    "question": "What is the prerequisite for Retrieval-Augmented Generation (24ADPE601)?",
+    "expected_answer": "24ADPE502",
+    "source_page": 8,
+    "type": "table"
+  },
+  {
+    "id": "table_004",
+    "question": "What is the course code and category for Natural Language Processing?",
+    "expected_answer": "24ADPE502 in category PE",
+    "source_page": 8,
+    "type": "table"
+  },
+  {
+    "id": "table_005",
+    "question": "What marks range and grade points correspond to Grade A+?",
+    "expected_answer": "81 - 90 marks and 9 grade points",
+    "source_page": 9,
+    "type": "table"
+  },
+  {
+    "id": "table_006",
+    "question": "What is the annual tuition fee and reappear fee listed in the grading and fee table?",
+    "expected_answer": "INR 1,25,000 annual fee and INR 1,500 per paper for reappear",
+    "source_page": 9,
+    "type": "table"
+  },
+  {
+    "id": "scan_001",
+    "question": "After what time are lab swipe cards mandatory according to the scanned AI lab notice?",
+    "expected_answer": "After 5:30 PM",
+    "source_page": 13,
+    "type": "scan"
+  },
+  {
+    "id": "scan_002",
+    "question": "What is the emergency shutdown extension number in the scanned AI lab access notice?",
+    "expected_answer": "ext. 4412 (Lab Office)",
+    "source_page": 13,
+    "type": "scan"
+  },
+  {
+    "id": "scan_003",
+    "question": "At what time do examination hall gates close for the morning session?",
+    "expected_answer": "9:45 AM",
+    "source_page": 14,
+    "type": "scan"
+  },
+  {
+    "id": "scan_004",
+    "question": "Where and when are exam seating charts posted?",
+    "expected_answer": "Block A lobby at 8:45 AM",
+    "source_page": 14,
+    "type": "scan"
+  },
+  {
+    "id": "scan_005",
+    "question": "What is the weekday hostel curfew time?",
+    "expected_answer": "8:30 PM",
+    "source_page": 15,
+    "type": "scan"
+  },
+  {
+    "id": "scan_006",
+    "question": "What are the quiet study hours enforced in the hostel?",
+    "expected_answer": "9:00 PM to 11:30 PM",
+    "source_page": 15,
+    "type": "scan"
+  },
+  {
+    "id": "unans_001",
+    "question": "What is the Wi-Fi password for the campus guest network?",
+    "expected_answer": "I don't know",
+    "source_page": null,
+    "type": "unanswerable"
+  },
+  {
+    "id": "unans_002",
+    "question": "Who won the 2026 Nobel Prize in Physics?",
+    "expected_answer": "I don't know",
+    "source_page": null,
+    "type": "unanswerable"
+  },
+  {
+    "id": "unans_003",
+    "question": "What is the bus route number from Tambaram to the college campus?",
+    "expected_answer": "I don't know",
+    "source_page": null,
+    "type": "unanswerable"
+  },
+  {
+    "id": "unans_004",
+    "question": "What is the menu price of masala dosa in the college canteen?",
+    "expected_answer": "I don't know",
+    "source_page": null,
+    "type": "unanswerable"
+  },
+  {
+    "id": "unans_005",
+    "question": "How many parking spots are reserved for electric scooters?",
+    "expected_answer": "I don't know",
+    "source_page": null,
+    "type": "unanswerable"
+  },
+  {
+    "id": "unans_006",
+    "question": "What is the name of the external examiner for Semester 8 Viva?",
+    "expected_answer": "I don't know",
+    "source_page": null,
+    "type": "unanswerable"
+  }
+]
