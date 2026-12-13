@@ -2,14 +2,19 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
+import logging
 import os
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 
 from ingestion.embedder import embed_texts
+
+logger = logging.getLogger("llm_service")
 
 DEFAULT_INDEX_DIR = Path(__file__).resolve().parent.parent / "data" / "index"
 
@@ -48,6 +53,33 @@ class VectorIndex:
 
     def is_ready(self) -> bool:
         return bool(self.chunks) and self.vectors.ndim == 2 and len(self.chunks) == self.vectors.shape[0]
+
+    def sync_embedding_model(self, target_model: str) -> bool:
+        """Re-embed persisted chunks if target_model differs from manifest.embedding_model."""
+        target = (target_model or "").strip()
+        if not target or not self.chunks or target == self.embedding_model:
+            return False
+        texts = [str(ch.get("content", "")) for ch in self.chunks]
+        vecs, used_model = embed_texts(texts, model=target, input_type="passage")
+        h = hashlib.sha256(used_model.encode("utf-8"))
+        for ch in self.chunks:
+            h.update(f"{ch.get('chunk_id', '')}:{ch.get('content', '')}".encode("utf-8"))
+        new_manifest = {
+            **self.manifest,
+            "embedding_model": used_model,
+            "embedding_dim": int(vecs.shape[1]) if vecs.ndim == 2 and vecs.size else 0,
+            "dataset_version": h.hexdigest()[:16],
+            "chunk_count": len(self.chunks),
+            "indexed_at": datetime.now(timezone.utc).isoformat(),
+        }
+        np.save(self.index_dir / "vectors.npy", vecs)
+        (self.index_dir / "manifest.json").write_text(
+            json.dumps(new_manifest, indent=2), encoding="utf-8"
+        )
+        self.vectors = vecs
+        self.manifest = new_manifest
+        logger.info("Re-embedded %d chunks with model %s", len(self.chunks), used_model)
+        return True
 
     def search(self, query: str, top_k: int = 20) -> list[tuple[dict[str, Any], float, int]]:
         """Embed query with the index's exact embedding model and return top-k cosine hits."""

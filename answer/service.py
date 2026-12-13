@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import time
 from dataclasses import dataclass, field
 
@@ -38,6 +39,14 @@ class AnswerService:
         self.index.reload()
         self.bm25 = BM25Retriever(self.index.chunks)
 
+    def ensure_index_synced(self) -> None:
+        """Ensure persisted vectors match configured EMBEDDING_MODEL when an API key is available."""
+        env_model = (os.getenv("EMBEDDING_MODEL") or "").strip()
+        if not env_model and (os.getenv("NVIDIA_API_KEY") or "").strip():
+            env_model = "nvidia/llama-nemotron-embed-1b-v2"
+        if env_model and env_model != self.index.embedding_model:
+            self.index.sync_embedding_model(env_model)
+
     def _answer_cache_key(self, rewritten_question: str, provider: str, threshold: float) -> str:
         return TTLCache.make_key(
             "answer:v1",
@@ -67,6 +76,8 @@ class AnswerService:
                 best_score=0.0,
                 fallback_chain=[],
             )
+
+        self.ensure_index_synced()
 
         rewritten = await rewrite_followup_question(
             self.router, req.question, req.history, provider=req.provider

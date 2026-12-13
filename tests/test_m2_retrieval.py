@@ -93,3 +93,34 @@ def test_embedding_model_and_dimension_mismatch_rejected(monkeypatch, tmp_path: 
     monkeypatch.delenv("ALLOW_OFFLINE_EMBEDDINGS", raising=False)
     with pytest.raises(RuntimeError, match="Refusing to use offline test embeddings"):
         embed_texts(["hello"], model="local-hash-384")
+
+
+def test_vector_index_sync_embedding_model(monkeypatch, tmp_path: Path) -> None:
+    """Verify sync_embedding_model re-embeds persisted chunks when EMBEDDING_MODEL changes."""
+    import json
+    import numpy as np
+    import retrieval.vector_search as vs_mod
+
+    (tmp_path / "chunks.json").write_text(
+        json.dumps([{"chunk_id": "c1", "page": 1, "content": "Discrete Structures 4 credits"}])
+    )
+    np.save(tmp_path / "vectors.npy", np.ones((1, 384), dtype=np.float32))
+    (tmp_path / "manifest.json").write_text(
+        json.dumps({"embedding_model": "local-hash-384", "embedding_dim": 384})
+    )
+
+    monkeypatch.setattr(
+        vs_mod,
+        "embed_texts",
+        lambda texts, model=None, input_type="passage": (
+            np.ones((len(texts), 2048), dtype=np.float32),
+            "nvidia/llama-nemotron-embed-1b-v2",
+        ),
+    )
+
+    idx = VectorIndex(index_dir=tmp_path)
+    changed = idx.sync_embedding_model("nvidia/llama-nemotron-embed-1b-v2")
+    assert changed is True
+    assert idx.embedding_model == "nvidia/llama-nemotron-embed-1b-v2"
+    assert idx.vectors.shape == (1, 2048)
+    assert idx.sync_embedding_model("nvidia/llama-nemotron-embed-1b-v2") is False
