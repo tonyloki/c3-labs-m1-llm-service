@@ -61,15 +61,19 @@ def test_reranker_top5_and_relevance_gate() -> None:
 
 
 def test_embedding_model_and_dimension_mismatch_rejected(monkeypatch, tmp_path: Path) -> None:
-    """Verify mismatched EMBEDDING_MODEL, mismatched dimensions, and Render offline guard raise RuntimeError."""
+    """Verify default Nemotron models, mismatched EMBEDDING_MODEL/dim, and Render offline guard."""
     import json
     import numpy as np
     import pytest
-    from ingestion.embedder import embed_texts
+    from ingestion.embedder import DEFAULT_EMBEDDING_MODEL, embed_texts
+    from retrieval.reranker import DEFAULT_RERANK_MODEL
+
+    assert DEFAULT_EMBEDDING_MODEL == "nvidia/llama-nemotron-embed-1b-v2"
+    assert DEFAULT_RERANK_MODEL == "nvidia/llama-nemotron-rerank-1b-v2"
 
     # 1. Explicit EMBEDDING_MODEL mismatch against manifest.json
     idx = VectorIndex()
-    monkeypatch.setenv("EMBEDDING_MODEL", "nvidia/llama-3.2-nv-embedqa-1b-v2")
+    monkeypatch.setenv("EMBEDDING_MODEL", "nvidia/llama-nemotron-embed-1b-v2")
     with pytest.raises(RuntimeError, match="does not match indexed manifest model"):
         idx.search("test query")
     monkeypatch.delenv("EMBEDDING_MODEL", raising=False)

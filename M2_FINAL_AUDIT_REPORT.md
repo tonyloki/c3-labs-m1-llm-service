@@ -14,11 +14,11 @@
 | **`ingestion/parser.py`** | **PARTIALLY VERIFIED** | Text (`PyMuPDF`) and table (`pdfplumber` Markdown) extraction **VERIFIED** on real PDF. Pages 13–15 are genuine image-only scans (`text_len=0, images=1`), but because `GEMINI_API_KEY` and `tesseract` binary are absent locally, `parse_pdf()` used the human-reviewed `documents/sairam_ai_ds_handbook.scans.json` fallback (`extraction_method="human_reviewed_scan"`), **not** automated OCR/Vision. |
 | **`ingestion/quality.py`** | **VERIFIED** | Flags numeric-only titles, `< 3` letter titles, empty content, lost table structure, and unverified scans; verified in `test_quality_checks_flag_invalid_titles_and_empty_content`. |
 | **`ingestion/chunker.py`** | **VERIFIED** | 120-word chunks with 30-word overlap and intact Markdown tables verified in `test_chunking_overlap_and_intact_tables`. |
-| **`ingestion/embedder.py`** | **PARTIALLY VERIFIED** | `_local_hash_embed` (`local-hash-384`) and model-mismatch index invalidation **VERIFIED**. Added `RENDER` production guard blocking `local-hash-384` unless `ALLOW_OFFLINE_EMBEDDINGS=true`. Real NVIDIA (`nvidia/llama-3.2-nv-embedqa-1b-v2`, 2,048-dim) and Gemini (`gemini-embedding-001`) API calls are implemented but **NOT VERIFIED** live without API keys. |
+| **`ingestion/embedder.py`** | **PARTIALLY VERIFIED** | Migrated default from EOL `nvidia/llama-3.2-nv-embedqa-1b-v2` (HTTP 410 Gone) to **`nvidia/llama-nemotron-embed-1b-v2`** (`2048`-dim, `https://integrate.api.nvidia.com/v1/embeddings`, `input_type="passage"|"query"`). Added `EXPECTED_EMBEDDING_DIMS` shape validation and `RENDER` offline guard. Live NVIDIA API call is **NOT VERIFIED** locally (`NVIDIA_API_KEY` unset). |
 | **`retrieval/bm25.py`** | **VERIFIED** | `BM25Okapi` lexical search verified against the 15-chunk index in `test_bm25_and_vector_hybrid_rrf_deduplication`. |
 | **`retrieval/vector_search.py`** | **VERIFIED** | Persisted `chunks.json` + `vectors.npy` + `manifest.json` loading and model/dimension validation verified. Currently stores `local-hash-384` vectors (`384`-dim). |
 | **`retrieval/fusion.py`** | **VERIFIED** | `RRF(d) = Σ 1/(60 + rank)` deduplication by `chunk_id` and top-20 selection verified in `test_bm25_and_vector_hybrid_rrf_deduplication`. |
-| **`retrieval/reranker.py`** | **PARTIALLY VERIFIED** | Top-20 → Top-5 reranking and rank/score metadata retention **VERIFIED** using deterministic `lexical_cross_score` (explicitly NOT a neural cross-encoder). NVIDIA NIM reranking (`nvidia/llama-3.2-nv-rerankqa-1b-v2`) is implemented but **NOT VERIFIED** live without `NVIDIA_API_KEY`. |
+| **`retrieval/reranker.py`** | **PARTIALLY VERIFIED** | Migrated default from `nvidia/llama-3.2-nv-rerankqa-1b-v2` to **`nvidia/llama-nemotron-rerank-1b-v2`** (`https://ai.api.nvidia.com/v1/retrieval/nvidia/llama-nemotron-rerank-1b-v2/reranking`). Top-20 → Top-5 reranking and rank/score metadata retention **VERIFIED** using deterministic `lexical_cross_score` (not a neural cross-encoder). Live NVIDIA NIM reranking is **NOT VERIFIED** locally (`NVIDIA_API_KEY` unset). |
 | **`retrieval/gate.py`** | **VERIFIED** | Tuned `RELEVANCE_THRESHOLD=0.38` from the 30-question sweep; rejects unanswerable queries without calling the LLM (`test_answer_endpoint_unanswerable_skips_llm`, `test_reranker_top5_and_relevance_gate`). |
 | **`answer/rewrite.py`** | **VERIFIED (Mocked LLM)** | Follow-up rewriting via `FallbackRouter` + heuristic fallback verified with mocked `llm.stream_chat` in `test_answer_endpoint_followup_rewriting`. |
 | **`answer/generator.py` & `answer/service.py` & `answer/routes.py`** | **VERIFIED (Mocked LLM)** | `POST /answer` schema, caching (`X-Cache: HIT/MISS`), dataset-versioned keys, and `503` error redaction verified via `TestClient` with mocked `llm.stream_chat`. Live LLM generation **NOT VERIFIED** without API keys. |
@@ -57,7 +57,7 @@
    - `.\.venv\Scripts\python.exe evaluation/eval.py --n 10 --min-score 0.70` → **`overall_score: 1.0` (`10/10`)**, exited `0` (`offline_deterministic` mode).
 4. **Local OCR & Live Embedding Limitations**:
    - `C:\Program Files\Tesseract-OCR\tesseract.exe`: `False` (Tesseract binary not installed locally).
-   - `GEMINI_API_KEY` / `NVIDIA_API_KEY`: `False` (no local `.env` credentials). Live Gemini Vision OCR, live `nvidia/llama-3.2-nv-embedqa-1b-v2` (2,048-dim) embedding, and live NVIDIA NIM reranking remain **NOT VERIFIED** locally.
+   - `GEMINI_API_KEY` / `NVIDIA_API_KEY`: `False` (no local `.env` credentials). Live Gemini Vision OCR, live `nvidia/llama-nemotron-embed-1b-v2` (2,048-dim) embedding, and live `nvidia/llama-nemotron-rerank-1b-v2` reranking remain **NOT VERIFIED** locally.
 
 ---
 
@@ -66,8 +66,8 @@
 ### Required Environment Variables (Render & GitHub Actions)
 - **Provider Keys**: `GEMINI_API_KEY`, `GROQ_API_KEY`, `NVIDIA_API_KEY`
 - **M2 Config**:
-  - `EMBEDDING_MODEL` (default `nvidia/llama-3.2-nv-embedqa-1b-v2`, or set `ALLOW_OFFLINE_EMBEDDINGS=true` on Render if intentionally deploying the committed `local-hash-384` index)
-  - `RERANK_MODEL` (default `nvidia/llama-3.2-nv-rerankqa-1b-v2`)
+  - `EMBEDDING_MODEL` (default `nvidia/llama-nemotron-embed-1b-v2`, or set `ALLOW_OFFLINE_EMBEDDINGS=true` on Render if intentionally deploying the committed `local-hash-384` index)
+  - `RERANK_MODEL` (default `nvidia/llama-nemotron-rerank-1b-v2`)
   - `RELEVANCE_THRESHOLD` (default `0.38`)
 
 ### Exact GitHub Push & Render Deployment Steps

@@ -128,16 +128,16 @@ def test_model_change_invalidates_old_vectors(monkeypatch, tmp_path: Path) -> No
     out_dir = tmp_path / "idx"
     ingest_directory(docs_dir, output_dir=out_dir, embedding_model="local-hash-384")
 
-    # Mock a 2048-dim NVIDIA model on rebuild
+    # Mock a 2048-dim NVIDIA Nemotron model on rebuild
     monkeypatch.setattr(
         ingest_mod,
         "embed_texts",
         lambda texts, model=None, input_type="passage": (
             np.ones((len(texts), 2048), dtype=np.float32),
-            "nvidia/llama-3.2-nv-embedqa-1b-v2",
+            "nvidia/llama-nemotron-embed-1b-v2",
         ),
     )
-    m2 = ingest_directory(docs_dir, output_dir=out_dir, embedding_model="nvidia/llama-3.2-nv-embedqa-1b-v2")
-    assert m2["embedding_model"] == "nvidia/llama-3.2-nv-embedqa-1b-v2"
+    m2 = ingest_directory(docs_dir, output_dir=out_dir, embedding_model="nvidia/llama-nemotron-embed-1b-v2")
+    assert m2["embedding_model"] == "nvidia/llama-nemotron-embed-1b-v2"
     assert m2["embedding_dim"] == 2048
     assert np.load(out_dir / "vectors.npy").shape == (15, 2048)

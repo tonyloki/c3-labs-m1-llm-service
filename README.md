@@ -674,5 +674,5 @@ python evaluation/eval.py --n 10 --min-score 0.70
 ### G. Deployment & CI Configuration
 
 - **Render**: Uses `requirements.txt` (without heavy ingestion packages) and `uvicorn main:app --host 0.0.0.0 --port $PORT`. Versioned `data/index/` (`chunks.json`, `vectors.npy`, `manifest.json`) is committed in the repo so Render has immediate persistent access without ephemeral-filesystem loss.
-- **Environment Variables (M2)**: `EMBEDDING_MODEL`, `RERANK_MODEL`, `RERANK_MODE`, `RELEVANCE_THRESHOLD` (default `0.38`), `COURSE_CATALOG_PATH`.
+- **Environment Variables (M2)**: `EMBEDDING_MODEL` (default `nvidia/llama-nemotron-embed-1b-v2`), `RERANK_MODEL` (default `nvidia/llama-nemotron-rerank-1b-v2`), `RERANK_MODE`, `RELEVANCE_THRESHOLD` (default `0.38`), `COURSE_CATALOG_PATH`.
 - **GitHub Actions (`.github/workflows/eval.yml`)**: Runs `pytest -q` and `python evaluation/eval.py --n 10 --min-score 0.70` on every `push` using repository secrets `NVIDIA_API_KEY`, `GEMINI_API_KEY`, and `GROQ_API_KEY`.

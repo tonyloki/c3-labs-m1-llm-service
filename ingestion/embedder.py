@@ -11,7 +11,12 @@ from typing import Sequence
 import httpx
 import numpy as np
 
-DEFAULT_EMBEDDING_MODEL = "nvidia/llama-3.2-nv-embedqa-1b-v2"
+DEFAULT_EMBEDDING_MODEL = "nvidia/llama-nemotron-embed-1b-v2"
+
+EXPECTED_EMBEDDING_DIMS: dict[str, int] = {
+    "nvidia/llama-nemotron-embed-1b-v2": 2048,
+    "local-hash-384": 384,
+}
 
 
 def get_embedding_model() -> str:
@@ -119,6 +124,13 @@ def embed_texts(
         vecs = _embed_nvidia(texts, selected, input_type=input_type)
     else:
         raise ValueError(f"Unsupported embedding model: {selected}")
+
+    expected_dim = EXPECTED_EMBEDDING_DIMS.get(selected)
+    if vecs.ndim != 2 or vecs.shape[0] != len(texts) or (expected_dim and vecs.shape[1] != expected_dim):
+        raise RuntimeError(
+            f"Unexpected embedding shape {vecs.shape} for model '{selected}' "
+            f"(expected ({len(texts)}, {expected_dim or 'any'}))"
+        )
 
     norms = np.linalg.norm(vecs, axis=1, keepdims=True)
     norms = np.where(norms == 0, 1.0, norms)

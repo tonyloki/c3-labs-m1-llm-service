@@ -10,7 +10,7 @@ import httpx
 
 from retrieval.fusion import FusedCandidate
 
-DEFAULT_RERANK_MODEL = "nvidia/llama-3.2-nv-rerankqa-1b-v2"
+DEFAULT_RERANK_MODEL = "nvidia/llama-nemotron-rerank-1b-v2"
 
 _STOPWORDS = {
     "a", "an", "the", "is", "are", "was", "were", "in", "on", "at", "of", "for",
@@ -60,7 +60,7 @@ async def _nvidia_rerank(
     api_key = (os.getenv("NVIDIA_API_KEY") or "").strip()
     if not api_key:
         return None
-    url = "https://ai.api.nvidia.com/v1/retrieval/nvidia/llama-3_2-nv-rerankqa-1b-v2/reranking"
+    url = f"https://ai.api.nvidia.com/v1/retrieval/{model.replace('.', '_')}/reranking"
     payload = {
         "model": model,
         "query": {"text": query},

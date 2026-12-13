@@ -14,8 +14,8 @@
 
 ## 3. Proposed Architecture & Storage Strategy
 - **Persistent Storage**: Versioned `data/index/chunks.json`, `data/index/vectors.npy`, and `data/index/manifest.json` committed to the repository so Render and CI access the exact indexed dataset without external DB setup or ephemeral filesystem loss.
-- **Embedding Model**: Configured centrally via `EMBEDDING_MODEL` (default `nvidia/llama-3.2-nv-embedqa-1b-v2`, 2,048 dimensions, with `gemini-embedding-001` fallback/override support). Model mismatches trigger index invalidation and full re-embedding.
-- **Reranking**: Configured via `RERANK_MODEL` (default `nvidia/llama-3.2-nv-rerankqa-1b-v2` via NVIDIA NIM ranking API, with cross-provider LLM relevance-scoring fallback when NIM rerank is unavailable).
+- **Embedding Model**: Configured centrally via `EMBEDDING_MODEL` (default `nvidia/llama-nemotron-embed-1b-v2`, 2,048 dimensions, with `gemini-embedding-001` fallback/override support). Model mismatches trigger index invalidation and full re-embedding.
+- **Reranking**: Configured via `RERANK_MODEL` (default `nvidia/llama-nemotron-rerank-1b-v2` via NVIDIA NIM ranking API, with deterministic lexical cross-score fallback when NIM rerank is unavailable).
 
 ## 4. Workflows
 - **Ingestion (Local)**: `python -m ingestion.ingest --input ./documents` (and `--rebuild` to force re-index).
