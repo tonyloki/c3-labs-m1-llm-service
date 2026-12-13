@@ -12,7 +12,7 @@ from typing import Any
 
 import numpy as np
 
-from ingestion.embedder import embed_texts
+from ingestion.embedder import embed_texts, embed_texts_with_fallback
 
 logger = logging.getLogger("llm_service")
 
@@ -54,13 +54,18 @@ class VectorIndex:
     def is_ready(self) -> bool:
         return bool(self.chunks) and self.vectors.ndim == 2 and len(self.chunks) == self.vectors.shape[0]
 
-    def sync_embedding_model(self, target_model: str) -> bool:
+    def sync_embedding_model(self, target_model: str, allow_fallback: bool = False) -> bool:
         """Re-embed persisted chunks if target_model differs from manifest.embedding_model."""
         target = (target_model or "").strip()
         if not target or not self.chunks or target == self.embedding_model:
             return False
         texts = [str(ch.get("content", "")) for ch in self.chunks]
-        vecs, used_model = embed_texts(texts, model=target, input_type="passage")
+        if allow_fallback:
+            vecs, used_model = embed_texts_with_fallback(
+                texts, preferred_model=target, input_type="passage"
+            )
+        else:
+            vecs, used_model = embed_texts(texts, model=target, input_type="passage")
         h = hashlib.sha256(used_model.encode("utf-8"))
         for ch in self.chunks:
             h.update(f"{ch.get('chunk_id', '')}:{ch.get('content', '')}".encode("utf-8"))
@@ -81,7 +86,12 @@ class VectorIndex:
         logger.info("Re-embedded %d chunks with model %s", len(self.chunks), used_model)
         return True
 
-    def search(self, query: str, top_k: int = 20) -> list[tuple[dict[str, Any], float, int]]:
+    def search(
+        self,
+        query: str,
+        top_k: int = 20,
+        enforce_env_match: bool = True,
+    ) -> list[tuple[dict[str, Any], float, int]]:
         """Embed query with the index's exact embedding model and return top-k cosine hits."""
         if not self.is_ready():
             return []
@@ -92,12 +102,13 @@ class VectorIndex:
                 f"Index dimension mismatch: manifest={expected_dim}, vectors={self.vectors.shape[1]}"
             )
 
-        env_model = (os.getenv("EMBEDDING_MODEL") or "").strip()
-        if env_model and env_model != self.embedding_model:
-            raise RuntimeError(
-                f"Configured EMBEDDING_MODEL '{env_model}' does not match indexed manifest model "
-                f"'{self.embedding_model}'. Rebuild index with: python -m ingestion.ingest --rebuild"
-            )
+        if enforce_env_match:
+            env_model = (os.getenv("EMBEDDING_MODEL") or "").strip()
+            if env_model and env_model != self.embedding_model:
+                raise RuntimeError(
+                    f"Configured EMBEDDING_MODEL '{env_model}' does not match indexed manifest model "
+                    f"'{self.embedding_model}'. Rebuild index with: python -m ingestion.ingest --rebuild"
+                )
 
         q_vecs, used_model = embed_texts([query], model=self.embedding_model, input_type="query")
         if used_model != self.embedding_model or q_vecs.shape[1] != self.vectors.shape[1]:

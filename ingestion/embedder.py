@@ -11,10 +11,16 @@ from typing import Sequence
 import httpx
 import numpy as np
 
-DEFAULT_EMBEDDING_MODEL = "nvidia/llama-nemotron-embed-1b-v2"
+DEFAULT_EMBEDDING_MODEL = "gemini-embedding-001"
+
+EMBEDDING_FALLBACK_ORDER: tuple[str, ...] = (
+    "gemini-embedding-001",
+    "baai/bge-m3",
+)
 
 EXPECTED_EMBEDDING_DIMS: dict[str, int] = {
-    "nvidia/llama-nemotron-embed-1b-v2": 2048,
+    "gemini-embedding-001": 3072,
+    "baai/bge-m3": 1024,
     "local-hash-384": 384,
 }
 
@@ -120,7 +126,7 @@ def embed_texts(
         return vecs, selected
     if selected.startswith("gemini"):
         vecs = _embed_gemini(texts, selected)
-    elif selected.startswith("nvidia/"):
+    elif selected.startswith("nvidia/") or selected.startswith("baai/") or selected.startswith("snowflake/"):
         vecs = _embed_nvidia(texts, selected, input_type=input_type)
     else:
         raise ValueError(f"Unsupported embedding model: {selected}")
@@ -135,3 +141,23 @@ def embed_texts(
     norms = np.linalg.norm(vecs, axis=1, keepdims=True)
     norms = np.where(norms == 0, 1.0, norms)
     return (vecs / norms).astype(np.float32), selected
+
+
+def embed_texts_with_fallback(
+    texts: Sequence[str],
+    preferred_model: str | None = None,
+    input_type: str = "passage",
+) -> tuple[np.ndarray, str]:
+    """Try preferred_model, then fall back through active NVIDIA/Gemini embedding models on 410/errors."""
+    candidates: list[str] = []
+    for m in (preferred_model or get_embedding_model(), *EMBEDDING_FALLBACK_ORDER):
+        if m and m not in candidates:
+            candidates.append(m)
+
+    errors: list[str] = []
+    for candidate in candidates:
+        try:
+            return embed_texts(texts, model=candidate, input_type=input_type)
+        except Exception as exc:
+            errors.append(f"{candidate}: {exc}")
+    raise RuntimeError("All embedding providers failed: " + " | ".join(errors))

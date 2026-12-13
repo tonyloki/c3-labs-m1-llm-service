@@ -40,12 +40,15 @@ class AnswerService:
         self.bm25 = BM25Retriever(self.index.chunks)
 
     def ensure_index_synced(self) -> None:
-        """Ensure persisted vectors match configured EMBEDDING_MODEL when an API key is available."""
+        """Ensure persisted vectors match an active embedding model when API keys are available."""
         env_model = (os.getenv("EMBEDDING_MODEL") or "").strip()
-        if not env_model and (os.getenv("NVIDIA_API_KEY") or "").strip():
-            env_model = "nvidia/llama-nemotron-embed-1b-v2"
+        if not env_model and (
+            (os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY") or "").strip()
+            or (os.getenv("NVIDIA_API_KEY") or "").strip()
+        ):
+            env_model = "gemini-embedding-001"
         if env_model and env_model != self.index.embedding_model:
-            self.index.sync_embedding_model(env_model)
+            self.index.sync_embedding_model(env_model, allow_fallback=True)
 
     def _answer_cache_key(self, rewritten_question: str, provider: str, threshold: float) -> str:
         return TTLCache.make_key(
@@ -94,7 +97,9 @@ class AnswerService:
                 )
 
         bm25_hits = self.bm25.search(rewritten, top_k=self.top_k_candidates)
-        vector_hits = self.index.search(rewritten, top_k=self.top_k_candidates)
+        vector_hits = self.index.search(
+            rewritten, top_k=self.top_k_candidates, enforce_env_match=False
+        )
         fused = reciprocal_rank_fusion(
             bm25_hits, vector_hits, k=self.rrf_k, top_n=self.top_k_candidates
         )

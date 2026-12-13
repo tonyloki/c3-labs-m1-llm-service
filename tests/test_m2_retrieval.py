@@ -68,12 +68,12 @@ def test_embedding_model_and_dimension_mismatch_rejected(monkeypatch, tmp_path: 
     from ingestion.embedder import DEFAULT_EMBEDDING_MODEL, embed_texts
     from retrieval.reranker import DEFAULT_RERANK_MODEL
 
-    assert DEFAULT_EMBEDDING_MODEL == "nvidia/llama-nemotron-embed-1b-v2"
+    assert DEFAULT_EMBEDDING_MODEL == "gemini-embedding-001"
     assert DEFAULT_RERANK_MODEL == "nvidia/llama-nemotron-rerank-1b-v2"
 
     # 1. Explicit EMBEDDING_MODEL mismatch against manifest.json
     idx = VectorIndex()
-    monkeypatch.setenv("EMBEDDING_MODEL", "nvidia/llama-nemotron-embed-1b-v2")
+    monkeypatch.setenv("EMBEDDING_MODEL", "gemini-embedding-001")
     with pytest.raises(RuntimeError, match="does not match indexed manifest model"):
         idx.search("test query")
     monkeypatch.delenv("EMBEDDING_MODEL", raising=False)
@@ -124,3 +124,28 @@ def test_vector_index_sync_embedding_model(monkeypatch, tmp_path: Path) -> None:
     assert idx.embedding_model == "nvidia/llama-nemotron-embed-1b-v2"
     assert idx.vectors.shape == (1, 2048)
     assert idx.sync_embedding_model("nvidia/llama-nemotron-embed-1b-v2") is False
+
+
+def test_embedding_fallback_on_410_gone(monkeypatch) -> None:
+    """Verify embed_texts_with_fallback falls back to gemini-embedding-001 when NVIDIA returns 410."""
+    import numpy as np
+    import ingestion.embedder as emb_mod
+
+    tried: list[str] = []
+
+    def fake_embed(texts, model=None, input_type="passage"):
+        tried.append(model)
+        if model != "gemini-embedding-001":
+            raise RuntimeError(f"HTTP 410 Gone for {model}")
+        return np.ones((len(texts), 3072), dtype=np.float32), "gemini-embedding-001"
+
+    monkeypatch.setattr(emb_mod, "embed_texts", fake_embed)
+    vecs, used = emb_mod.embed_texts_with_fallback(
+        ["test"], preferred_model="nvidia/llama-nemotron-embed-1b-v2"
+    )
+    assert used == "gemini-embedding-001"
+    assert vecs.shape == (1, 3072)
+    assert tried == [
+        "nvidia/llama-nemotron-embed-1b-v2",
+        "gemini-embedding-001",
+    ]
